@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard v2 · 3 Floor Bento</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: dark;
+    --page: #0b101c; --tile: #131a2b; --tile-2: #182036; --line: #232c43;
+    --grid: #1f2840; --axis: #3a4560;
+    --ink: #eef1f8; --ink-2: #a3adc2; --ink-3: #6f7a93;
+    /* lifecycle ramp for the dark surface: dim = just started, bright = finished (validated --ordinal) */
+    --d1: #4560d6; --d2: #6f88ec; --d3: #9fb1f5; --d4: #d0d9fb; --track: #222c4d;
+    --critical: #dc3c3d; --warning: #fbb315;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: Inter, system-ui, sans-serif; background: var(--page); color: var(--ink); font-size: 14px; -webkit-font-smoothing: antialiased; }
+  .tnum { font-variant-numeric: tabular-nums; }
+  .page { padding: 22px 28px 28px; max-width: 1600px; margin: 0 auto; }
+
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+  .brand { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  .brand h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+  .brand span { font-size: 13px; color: var(--ink-3); }
+  .right { display: flex; align-items: center; gap: 14px; }
+  .sample { font-size: 12px; color: var(--ink-2); border: 1px dashed var(--axis); padding: 4px 10px; border-radius: 999px; }
+  .clock { font-size: 15px; color: var(--ink-2); display: flex; align-items: center; gap: 9px; font-variant-numeric: tabular-nums; }
+  .live { width: 8px; height: 8px; border-radius: 50%; background: #3fbf6f; box-shadow: 0 0 0 4px rgba(63,191,111,.15); }
+
+  .bento { display: grid; gap: 14px;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-areas:
+      "mbol mbol pal pal pal pal"
+      "mbol mbol frt frt exc exc"
+      "trend trend trend trend trend trend"; }
+  .tile { background: var(--tile); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px; min-width: 0; display: flex; flex-direction: column; }
+  .t-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .label { font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--ink-3); font-weight: 600; }
+  .t-head .aside { font-size: 13px; color: var(--ink-2); }
+  .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex: none; }
+
+  /* MBOL */
+  .mbol { grid-area: mbol; }
+  .mbol-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 10px; }
+  .hero { font-size: 76px; font-weight: 700; letter-spacing: -0.04em; line-height: 1; }
+  .hero small { display: block; font-size: 13px; font-weight: 500; color: var(--ink-2); letter-spacing: 0; margin-top: 10px; }
+  .ring { position: relative; width: 156px; height: 156px; flex: none; }
+  .ring svg { transform: rotate(-90deg); display: block; }
+  .ring .c { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+  .ring .c b { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; }
+  .ring .c span { display: block; font-size: 12px; color: var(--ink-2); margin-top: 2px; }
+  .ring .c b { display: block; line-height: 1.1; }
+  .mrows { flex: 1; margin-top: 22px; display: flex; flex-direction: column; gap: 8px; }
+  .mrow { display: grid; grid-template-columns: 150px 1fr 48px; align-items: center; gap: 12px; padding: 0 14px; min-height: 44px; flex: 1; border-radius: 12px; background: var(--tile-2); font-size: 15px; color: var(--ink-2); }
+  .mrow .n { display: flex; align-items: center; gap: 9px; }
+  .mrow .bar { height: 10px; border-radius: 0 4px 4px 0; min-width: 3px; }
+  .mrow b { text-align: right; color: var(--ink); font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  /* pallets waffle */
+  .pal { grid-area: pal; }
+  .waffle { display: grid; grid-template-rows: repeat(4, 1fr); grid-auto-flow: column; grid-auto-columns: 1fr; gap: 5px; margin-top: 16px; }
+  .waffle i { aspect-ratio: 1; border-radius: 5px; display: block; transition: opacity .12s; }
+  .waffle.hovering i { opacity: .25; }
+  .waffle.hovering i.on { opacity: 1; }
+  .wlegend { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+  .wl { font-size: 13px; color: var(--ink-2); }
+  .wl .k { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+  .wl b { display: block; font-size: 22px; font-weight: 600; color: var(--ink); letter-spacing: -0.02em; margin-top: 4px; }
+
+  /* freight */
+  .frt { grid-area: frt; }
+  .units { display: grid; grid-template-columns: repeat(auto-fill, minmax(22px, 1fr)); gap: 5px; margin-top: 16px; }
+  .units i { aspect-ratio: 1; border-radius: 4px; display: block; }
+  .fnums { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: auto; padding-top: 14px; }
+  .fnums div { font-size: 13px; color: var(--ink-2); }
+  .fnums .k { display: flex; align-items: center; gap: 7px; }
+  .fnums b { display: block; font-size: 30px; font-weight: 600; color: var(--ink); letter-spacing: -0.02em; margin-top: 2px; }
+
+  /* exceptions */
+  .exc { grid-area: exc; }
+  .erows { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; flex: 1; }
+  .erow { flex: 1; display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 12px; padding: 0 14px; border-radius: 12px; background: var(--tile-2); min-height: 52px; }
+  .erow .t { font-size: 14px; color: var(--ink); font-weight: 500; }
+  .erow .d { font-size: 12px; color: var(--ink-3); }
+  .erow b { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; }
+  .erow.crit { box-shadow: inset 0 0 0 1px rgba(220,60,61,.35); }
+  .erow.warn { box-shadow: inset 0 0 0 1px rgba(251,179,21,.3); }
+  .icon { width: 20px; height: 20px; }
+
+  /* trend */
+  .trend { grid-area: trend; }
+  .chart { flex: 1; min-height: 180px; margin-top: 10px; position: relative; }
+  .chart svg { display: block; position: absolute; inset: 0; }
+
+  .tip { position: fixed; pointer-events: none; background: #eef1f8; color: #0b101c; border-radius: 8px; padding: 8px 11px; font-size: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.4); opacity: 0; transition: opacity .1s; z-index: 10; }
+  .tip .h { color: #5b6475; font-size: 11px; margin-bottom: 4px; }
+  .tip .row { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .tip .k { width: 12px; height: 2px; border-radius: 1px; }
+  .tip b { font-size: 14px; font-weight: 600; }
+  .tip .l { color: #5b6475; }
+
+  /* fill a wall screen */
+  @media (min-width: 1200px) and (min-height: 760px) {
+    .page { height: 100vh; display: flex; flex-direction: column; }
+    .bento { flex: 1; min-height: 0; grid-template-rows: 1fr 1fr 0.95fr; }
+  }
+  @media (max-width: 1199px) {
+    .bento { grid-template-columns: 1fr 1fr; grid-template-areas: "mbol mbol" "pal pal" "frt exc" "trend trend"; }
+    .chart { min-height: 220px; }
+  }
+  @media (max-width: 700px) {
+    .page { padding: 16px; }
+    .bento { grid-template-columns: 1fr; grid-template-areas: "mbol" "pal" "frt" "exc" "trend"; }
+    .hero { font-size: 56px; }
+    .ring { width: 112px; height: 112px; }
+    .wlegend { grid-template-columns: repeat(3, 1fr); }
+    .mrow { grid-template-columns: 120px 1fr 40px; }
+    .sample { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="brand"><h1>Floor status</h1><span>Main warehouse · last 7 days</span></div>
+    <div class="right">
+      <span class="sample">Preview · sample data</span>
+      <div class="clock"><span class="live" aria-hidden="true"></span><span id="clock">14:32</span></div>
+    </div>
+  </header>
+
+  <main class="bento">
+    <section class="tile mbol" aria-label="MBOL">
+      <div class="t-head"><span class="label">MBOL</span><span class="aside">by status</span></div>
+      <div class="mbol-top">
+        <div class="hero">248<small>MBOLs in range</small></div>
+        <div class="ring" id="ring" role="img" aria-label="71% of MBOLs completed"></div>
+      </div>
+      <div class="mrows" id="mrows"></div>
+    </section>
+
+    <section class="tile pal" aria-label="Pallets">
+      <div class="t-head"><span class="label">Pallets · 4,988</span><span class="aside">each square ≈ 50 pallets</span></div>
+      <div class="waffle" id="waffle" role="img" aria-label="Pallets by status"></div>
+      <div class="wlegend" id="wlegend"></div>
+    </section>
+
+    <section class="tile frt" aria-label="Freight">
+      <div class="t-head"><span class="label">Freight · 67 loads</span><span class="aside">one square per load</span></div>
+      <div class="units" id="units"></div>
+      <div class="fnums" id="fnums"></div>
+    </section>
+
+    <section class="tile exc" aria-label="Exceptions">
+      <div class="t-head"><span class="label">Exceptions · 57</span></div>
+      <div class="erows">
+        <div class="erow crit">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z" fill="#dc3c3d"/><path d="M12 10v5M12 18h.01" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
+          <div><div class="t">Short pallets</div><div class="d">On MBOL, never arrived</div></div><b>27</b>
+        </div>
+        <div class="erow warn">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#fbb315"/><path d="M12 7v6M12 16.5h.01" stroke="#0b101c" stroke-width="2.2" stroke-linecap="round"/></svg>
+          <div><div class="t">Over pallets</div><div class="d">Arrived, not on MBOL</div></div><b>18</b>
+        </div>
+        <div class="erow crit">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z" fill="#dc3c3d"/><path d="M12 10v5M12 18h.01" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
+          <div><div class="t">MBOL closed with exception</div><div class="d">Closed with a discrepancy</div></div><b>12</b>
+        </div>
+      </div>
+    </section>
+
+    <section class="tile trend" aria-label="Pallets shipped per day">
+      <div class="t-head"><span class="label">Pallets shipped (OB OK) per day</span><span class="aside">last 14 days</span></div>
+      <div class="chart" id="chart"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+const cs = getComputedStyle(document.documentElement);
+const cv = n => cs.getPropertyValue(n).trim();
+const fmt = n => n.toLocaleString('en-US');
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent && parent.append(e); return e; };
+
+/* tooltip */
+const tip = document.createElement('div'); tip.className = 'tip'; tip.setAttribute('role', 'status'); document.body.append(tip);
+function fillTip(head, rows) {
+  tip.replaceChildren();
+  if (head) { const h = document.createElement('div'); h.className = 'h'; h.textContent = head; tip.append(h); }
+  rows.forEach(r => {
+    const row = document.createElement('div'); row.className = 'row';
+    const k = document.createElement('span'); k.className = 'k'; k.style.background = r.color;
+    const b = document.createElement('b'); b.textContent = r.value;
+    const l = document.createElement('span'); l.className = 'l'; l.textContent = r.label;
+    row.append(k, b, l); tip.append(row);
+  });
+}
+function placeTip(x, y) {
+  tip.style.opacity = 1;
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let left = x + 14, top = y - h - 12;
+  if (left + w > innerWidth - 8) left = x - w - 14;
+  if (top < 8) top = y + 18;
+  tip.style.left = left + 'px'; tip.style.top = top + 'px';
+}
+const hideTip = () => { tip.style.opacity = 0; };
+
+/* clock */
+const tick = () => { document.getElementById('clock').textContent = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); };
+tick(); setInterval(tick, 15000);
+
+/* MBOL */
+const MBOL = [
+  { name: 'Pending', v: 42, c: '--d1' }, { name: 'Receiving', v: 31, c: '--d2' },
+  { name: 'Closed', v: 163, c: '--d4' }, { name: 'Closed · exception', v: 12, c: '--critical', icon: true },
+];
+(function mbol() {
+  const ring = document.getElementById('ring'), size = ring.clientWidth, sw = 11, r = (size - sw) / 2, C = 2 * Math.PI * r, done = 175 / 248;
+  const svg = el('svg', { width: size, height: size }, ring);
+  el('circle', { cx: size / 2, cy: size / 2, r, fill: 'none', stroke: cv('--track'), 'stroke-width': sw }, svg);
+  el('circle', { cx: size / 2, cy: size / 2, r, fill: 'none', stroke: cv('--d3'), 'stroke-width': sw, 'stroke-linecap': 'round', 'stroke-dasharray': `${C * done} ${C}` }, svg);
+  const c = document.createElement('div'); c.className = 'c'; c.innerHTML = '<b>71%</b><span>completed</span>'; ring.append(c);
+  const rows = document.getElementById('mrows');
+  MBOL.forEach(m => {
+    const row = document.createElement('div'); row.className = 'mrow';
+    const n = document.createElement('span'); n.className = 'n';
+    if (m.icon) n.insertAdjacentHTML('beforeend', '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z" fill="#dc3c3d"/><path d="M12 10v5M12 18h.01" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>');
+    else { const s = document.createElement('i'); s.className = 'sw'; s.style.background = cv(m.c); n.append(s); }
+    n.append(document.createTextNode(m.name));
+    const w = document.createElement('div'); const bar = document.createElement('div'); bar.className = 'bar';
+    bar.style.background = cv(m.c); bar.style.width = (m.v / 163 * 100) + '%'; w.append(bar);
+    const b = document.createElement('b'); b.textContent = m.v;
+    row.append(n, w, b); rows.append(row);
+  });
+})();
+
+/* Pallet waffle: 100 squares, largest-remainder rounding; Over (18) is under one square */
+const PAL = [
+  { name: 'Not received', v: 386, c: '--d1' }, { name: 'IB OK', v: 1204, c: '--d2' },
+  { name: 'Short', v: 27, c: '--critical', exc: true }, { name: 'Over', v: 18, c: '--warning', exc: true },
+  { name: 'Planned', v: 412, c: '--d3' }, { name: 'OB OK', v: 2941, c: '--d4' },
+];
+(function waffle() {
+  const total = PAL.reduce((a, b) => a + b.v, 0);
+  const raw = PAL.map(p => p.v / total * 100), cells = raw.map(Math.floor);
+  let left = 100 - cells.reduce((a, b) => a + b, 0);
+  raw.map((r, i) => [r - Math.floor(r), i]).sort((a, b) => b[0] - a[0]).slice(0, left).forEach(([, i]) => cells[i]++);
+  const w = document.getElementById('waffle'), lg = document.getElementById('wlegend');
+  PAL.forEach((p, pi) => {
+    const group = [];
+    for (let i = 0; i < cells[pi]; i++) {
+      const sq = document.createElement('i'); sq.style.background = cv(p.c); w.append(sq); group.push(sq);
+      sq.addEventListener('pointerenter', () => { w.classList.add('hovering'); group.forEach(g => g.classList.add('on')); });
+      sq.addEventListener('pointerleave', () => { w.classList.remove('hovering'); group.forEach(g => g.classList.remove('on')); hideTip(); });
+      sq.addEventListener('pointermove', e => { fillTip(p.name, [{ color: cv(p.c), value: fmt(p.v), label: `pallets · ${(p.v / total * 100).toFixed(1)}%` }]); placeTip(e.clientX, e.clientY); });
+    }
+    const l = document.createElement('div'); l.className = 'wl';
+    const k = document.createElement('div'); k.className = 'k';
+    if (p.exc) k.insertAdjacentHTML('beforeend', p.name === 'Short'
+      ? '<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z" fill="#dc3c3d"/></svg>'
+      : '<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#fbb315"/></svg>');
+    else { const s = document.createElement('i'); s.className = 'sw'; s.style.background = cv(p.c); k.append(s); }
+    k.append(document.createTextNode(p.name));
+    const b = document.createElement('b'); b.textContent = fmt(p.v);
+    l.append(k, b); lg.append(l);
+  });
+})();
+
+/* Freight units */
+const FR = [{ name: 'Planned', v: 36, c: '--d1' }, { name: 'Loading', v: 9, c: '--d3' }, { name: 'Loaded', v: 22, c: '--d4' }];
+(function freight() {
+  const u = document.getElementById('units'), f = document.getElementById('fnums');
+  FR.forEach(fr => {
+    for (let i = 0; i < fr.v; i++) {
+      const sq = document.createElement('i'); sq.style.background = cv(fr.c); u.append(sq);
+      sq.addEventListener('pointermove', e => { fillTip(fr.name, [{ color: cv(fr.c), value: fr.v, label: 'loads' }]); placeTip(e.clientX, e.clientY); });
+      sq.addEventListener('pointerleave', hideTip);
+    }
+    const d = document.createElement('div');
+    const k = document.createElement('span'); k.className = 'k';
+    const s = document.createElement('i'); s.className = 'sw'; s.style.background = cv(fr.c);
+    k.append(s, document.createTextNode(fr.name));
+    const b = document.createElement('b'); b.textContent = fr.v;
+    d.append(k, b); f.append(d);
+  });
+})();
+
+/* Trend area chart */
+const SHIPPED = [188, 201, 176, 214, 230, 198, 162, 205, 221, 240, 212, 226, 234, 234];
+const labels = SHIPPED.map((_, i) => new Date(2026, 11, 5 + i).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+function trend() {
+  const host = document.getElementById('chart'); host.replaceChildren();
+  const W = host.clientWidth, H = host.clientHeight, top = 14, bottom = 26, left = 36, right = 70;
+  const ph = H - top - bottom, pw = W - left - right, max = 300, base = top + ph, n = SHIPPED.length - 1;
+  const x = i => left + i * pw / n, y = v => base - v / max * ph;
+  const svg = el('svg', { width: W, height: H, role: 'img', 'aria-label': 'Pallets shipped per day, last 14 days' }, host);
+  [0, 100, 200, 300].forEach(t => {
+    el('line', { x1: left, x2: left + pw, y1: y(t), y2: y(t), stroke: t ? cv('--grid') : cv('--axis'), 'stroke-width': 1 }, svg);
+    const tx = el('text', { x: left - 10, y: y(t) + 4, 'text-anchor': 'end', 'font-size': 11, fill: cv('--ink-3'), class: 'tnum' }, svg); tx.textContent = t;
+  });
+  SHIPPED.forEach((_, i) => { if ((n - i) % 2 === 0) { const t = el('text', { x: x(i), y: H - 6, 'text-anchor': 'middle', 'font-size': 11, fill: cv('--ink-3') }, svg); t.textContent = labels[i]; } });
+  const d = SHIPPED.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(v).toFixed(1)).join('');
+  el('path', { d: `${d}L${x(n)},${base}L${x(0)},${base}Z`, fill: cv('--d3'), 'fill-opacity': .1 }, svg);
+  el('path', { d, fill: 'none', stroke: cv('--d3'), 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
+  el('circle', { cx: x(n), cy: y(SHIPPED[n]), r: 4.5, fill: cv('--d3'), stroke: cv('--tile'), 'stroke-width': 2 }, svg);
+  const end = el('text', { x: x(n) + 10, y: y(SHIPPED[n]) + 5, 'font-size': 14, 'font-weight': 600, fill: cv('--ink') }, svg); end.textContent = SHIPPED[n];
+  const cross = el('line', { y1: top, y2: base, stroke: cv('--axis'), 'stroke-width': 1, opacity: 0 }, svg);
+  const dot = el('circle', { r: 4.5, fill: cv('--d3'), stroke: cv('--tile'), 'stroke-width': 2, opacity: 0 }, svg);
+  const hit = el('rect', { x: left, y: top, width: pw, height: ph, fill: 'transparent', tabindex: 0 }, svg);
+  hit.addEventListener('pointermove', e => {
+    const r = svg.getBoundingClientRect(); const i = Math.max(0, Math.min(n, Math.round((e.clientX - r.left - left) / (pw / n))));
+    cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('opacity', 1);
+    dot.setAttribute('cx', x(i)); dot.setAttribute('cy', y(SHIPPED[i])); dot.setAttribute('opacity', 1);
+    fillTip(labels[i], [{ color: cv('--d3'), value: SHIPPED[i], label: 'pallets shipped' }]); placeTip(r.left + x(i), r.top + y(SHIPPED[i]));
+  });
+  hit.addEventListener('pointerleave', () => { cross.setAttribute('opacity', 0); dot.setAttribute('opacity', 0); hideTip(); });
+}
+trend();
+let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(trend, 60); }).observe(document.getElementById('chart'));
+</script>
+</body>
+</html>

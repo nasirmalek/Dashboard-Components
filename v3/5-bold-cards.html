@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard v3 · 5 Bold Cards</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --page: #f3f4f8; --surface: #ffffff;
+    --ink: #141925; --ink-2: #586075; --ink-3: #8b93a5; --line: #e6e8ef; --grid: #eef0f4; --axis: #c9ced8;
+    --brand: #3454d1; --brand-ink: #2a43b0; --brand-wash: #eef1fd;
+    --s1: #a3b3f2; --s2: #6c84e4; --s3: #3454d1; --s4: #1c2c8c;
+    --critical: #dc3c3d; --warning: #fbb315; --crit-text: #b42318; --warn-text: #8a5a00; --good-text: #0f7a2b;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: Inter, system-ui, sans-serif; background: var(--page); color: var(--ink); font-size: 14px; -webkit-font-smoothing: antialiased; }
+  .tnum { font-variant-numeric: tabular-nums; }
+  .page { max-width: 1400px; margin: 0 auto; padding: 26px 32px 56px; }
+
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+  h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+  .sub { color: var(--ink-2); font-size: 13px; margin-top: 3px; }
+  .controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .sample { font-size: 12px; font-weight: 500; color: var(--ink-2); border: 1px dashed #c3c9d6; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+  .seg { display: flex; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 4px; max-width: 100%; overflow-x: auto; }
+  .seg button { white-space: nowrap; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 500; color: var(--ink-2); padding: 7px 13px; border-radius: 8px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--brand-wash); color: var(--brand-ink); font-weight: 600; }
+  .btn { font: inherit; font-size: 13px; font-weight: 600; color: #fff; background: var(--ink); border: 0; border-radius: 12px; padding: 10px 16px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+
+  .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 18px; }
+  .card { background: var(--surface); border-radius: var(--radius); padding: 22px; box-shadow: 0 1px 2px rgba(20,25,37,.04), 0 0 0 1px var(--line); min-width: 0; }
+  .c4 { grid-column: span 4; } .c8 { grid-column: span 8; } .c12 { grid-column: span 12; }
+
+  .ehead { display: flex; align-items: center; gap: 12px; }
+  .badge { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; flex: none; background: var(--brand-wash); color: var(--brand); }
+  .badge svg { width: 21px; height: 21px; }
+  .ehead h2 { font-size: 15px; font-weight: 600; }
+  .ehead p { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+  .ehead .more { margin-left: auto; color: var(--ink-3); background: none; border: 0; cursor: pointer; padding: 6px; border-radius: 8px; }
+  .big { font-size: 40px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; margin-top: 20px; }
+  .big small { font-size: 14px; font-weight: 500; color: var(--ink-2); letter-spacing: 0; margin-left: 6px; }
+
+  /* MBOL: brand card */
+  .mbol { background: var(--brand); color: #fff; box-shadow: 0 12px 30px rgba(52,84,209,.28); position: relative; overflow: hidden; }
+  .mbol::after { content: ""; position: absolute; right: -80px; top: -80px; width: 260px; height: 260px; border-radius: 50%; border: 42px solid rgba(255,255,255,.06); pointer-events: none; }
+  .mbol .badge { background: rgba(255,255,255,.16); color: #fff; }
+  .mbol .ehead p, .mbol .big small { color: rgba(255,255,255,.75); }
+  .mbol .more { color: rgba(255,255,255,.7); }
+  .mbol-mid { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+  .gauge { position: relative; width: 150px; height: 84px; flex: none; }
+  .gauge svg { display: block; }
+  .gauge .c { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; }
+  .gauge .c b { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; display: block; line-height: 1; }
+  .gauge .c span { font-size: 11px; opacity: .8; }
+  .mstats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 20px; position: relative; z-index: 1; }
+  .mstats > div { background: rgba(255,255,255,.10); border-radius: 12px; padding: 10px 12px; }
+  .mstats .k { font-size: 12px; color: rgba(255,255,255,.8); display: flex; align-items: center; gap: 7px; }
+  .mstats .v { font-size: 20px; font-weight: 700; margin-top: 3px; letter-spacing: -0.02em; }
+  .mstats .x { background: #ffffff; color: var(--ink); }
+  .mstats .x .k { color: var(--crit-text); font-weight: 600; }
+
+  /* pallet columns */
+  .cols { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: end; gap: 8px; height: 150px; margin-top: 18px; }
+  .col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 6px; }
+  .col b { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .col i { width: min(100%, 24px); border-radius: 4px 4px 0 0; display: block; min-height: 3px; transition: opacity .12s; }
+  .col i:hover { opacity: .8; }
+  .colx { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; border-top: 1px solid var(--axis); padding-top: 8px; }
+  .colx span { font-size: 11px; color: var(--ink-2); text-align: center; line-height: 1.25; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+
+  /* freight lanes */
+  .lanes { display: flex; flex-direction: column; gap: 14px; margin-top: 20px; }
+  .lane .row { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--ink-2); }
+  .lane .row b { font-size: 18px; color: var(--ink); font-weight: 700; }
+  .lane .row span { display: inline-flex; align-items: center; gap: 8px; }
+  .track { height: 10px; border-radius: 5px; background: var(--brand-wash); margin-top: 7px; overflow: hidden; }
+  .track i { display: block; height: 100%; border-radius: 5px; }
+  .live { font-size: 11px; font-weight: 600; color: var(--brand-ink); background: var(--brand-wash); padding: 2px 8px; border-radius: 999px; display: inline-flex; align-items: center; gap: 5px; }
+  .live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--brand); }
+
+  /* chart card */
+  .chead { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+  .chead h2 { font-size: 16px; font-weight: 600; }
+  .chead p { font-size: 13px; color: var(--ink-2); margin-top: 3px; }
+  .legend { display: flex; gap: 16px; font-size: 13px; color: var(--ink-2); }
+  .legend span { display: inline-flex; align-items: center; gap: 7px; }
+  .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex: none; }
+  .chart { margin-top: 14px; }
+  .chart svg { display: block; }
+
+  /* accuracy */
+  .acc { display: flex; flex-direction: column; align-items: center; margin-top: 10px; }
+  .acc .gauge { width: 220px; height: 120px; }
+  .acc .gauge .c b { font-size: 30px; }
+  .acc .gauge .c span { color: var(--ink-2); opacity: 1; font-size: 12px; }
+  .acc p { font-size: 12px; color: var(--ink-3); text-align: center; margin-top: 8px; }
+  .elist { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+  .elist a { display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: #f7f8fb; text-decoration: none; color: inherit; }
+  .elist a:hover { background: var(--brand-wash); }
+  .eicon { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; }
+  .eicon.c { background: #fdecec; } .eicon.w { background: #fff6df; }
+  .elist .t { font-size: 13px; font-weight: 600; }
+  .elist .d { font-size: 12px; color: var(--ink-3); }
+  .elist b { font-size: 18px; font-weight: 700; }
+
+  /* table */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 14px; }
+  th { text-align: left; font-weight: 500; color: var(--ink-3); font-size: 12px; padding: 10px 12px; background: #f7f8fb; }
+  th:first-child { border-radius: 10px 0 0 10px; } th:last-child { border-radius: 0 10px 10px 0; }
+  td { padding: 13px 12px; border-bottom: 1px solid var(--line); }
+  tr:last-child td { border-bottom: 0; }
+  td.mono { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .prog { display: flex; align-items: center; gap: 10px; min-width: 160px; }
+  .prog .bar { flex: 1; height: 6px; border-radius: 3px; background: var(--brand-wash); overflow: hidden; }
+  .prog .bar i { display: block; height: 100%; background: var(--brand); border-radius: 3px; }
+  .prog span { font-variant-numeric: tabular-nums; color: var(--ink-2); white-space: nowrap; font-size: 12px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+  .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .p-pending { background: #f0f2f7; color: #4a5468; }
+  .p-receiving { background: var(--brand-wash); color: var(--brand-ink); }
+  .p-closed { background: #e8ebf7; color: var(--s4); }
+  .p-exc { background: #fdecec; color: var(--crit-text); }
+  .tbl-wrap { overflow-x: auto; }
+  td .muted { color: var(--ink-3); }
+
+  .tip { position: fixed; pointer-events: none; background: #141925; color: #fff; border-radius: 10px; padding: 9px 12px; font-size: 12px; box-shadow: 0 8px 24px rgba(16,24,40,.2); opacity: 0; transition: opacity .1s; z-index: 10; }
+  .tip .h { color: #aab2c3; font-size: 11px; margin-bottom: 5px; }
+  .tip .row { display: flex; align-items: center; gap: 8px; white-space: nowrap; margin-top: 2px; }
+  .tip .k { width: 12px; height: 2px; border-radius: 1px; }
+  .tip b { font-size: 14px; font-weight: 600; }
+  .tip .l { color: #c3c9d6; }
+
+  @media (max-width: 1180px) {
+    .c4 { grid-column: span 6; } .c4.mbol { grid-column: span 12; }
+    .c8, .c4.side { grid-column: span 12; }
+  }
+  @media (max-width: 700px) {
+    .page { padding: 18px 14px 40px; }
+    .c4 { grid-column: span 12; }
+    .big { font-size: 34px; }
+    .mbol-mid { flex-direction: column; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top">
+    <div><h1>Dashboard</h1><p class="sub">Thursday, 18 December · all warehouses</p></div>
+    <div class="controls">
+      <span class="sample">Preview · sample data</span>
+      <div class="seg" role="group" aria-label="Date range"><button>Today</button><button aria-pressed="true">7 days</button><button>30 days</button><button>90 days</button></div>
+      <button class="btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Export</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <!-- MBOL -->
+    <section class="card c4 mbol">
+      <div class="ehead">
+        <span class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg></span>
+        <div><h2>MBOL</h2><p>Master bills of lading</p></div>
+      </div>
+      <div class="mbol-mid">
+        <div class="big">248<small>total</small></div>
+        <div class="gauge" id="g-mbol" role="img" aria-label="71% of MBOLs completed"></div>
+      </div>
+      <div class="mstats">
+        <div><div class="k">Pending</div><div class="v">42</div></div>
+        <div><div class="k">Receiving</div><div class="v">31</div></div>
+        <div><div class="k">Closed</div><div class="v">163</div></div>
+        <div class="x"><div class="k"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z" fill="#dc3c3d"/></svg>With exception</div><div class="v">12</div></div>
+      </div>
+    </section>
+
+    <!-- Pallets -->
+    <section class="card c4">
+      <div class="ehead">
+        <span class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 8-9-5-9 5 9 5 9-5Z"/><path d="M3 8v8l9 5 9-5V8M12 13v8"/></svg></span>
+        <div><h2>Pallets</h2><p>By status, in lifecycle order</p></div>
+      </div>
+      <div class="big">4,988<small>pallets</small></div>
+      <div class="cols" id="cols"></div>
+      <div class="colx" id="colx"></div>
+    </section>
+
+    <!-- Freight -->
+    <section class="card c4">
+      <div class="ehead">
+        <span class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6h13v10H1zM14 10h4l4 4v2h-8z"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="17.5" cy="18.5" r="2"/></svg></span>
+        <div><h2>Freight</h2><p>Outbound loads</p></div>
+      </div>
+      <div class="big">67<small>loads</small></div>
+      <div class="lanes" id="lanes"></div>
+    </section>
+
+    <!-- chart -->
+    <section class="card c8">
+      <div class="chead">
+        <div><h2>Pallets in and out</h2><p>Received vs shipped per day · last 14 days</p></div>
+        <div class="legend"><span><i class="sw" style="background:var(--s2)"></i>Received (IB OK)</span><span><i class="sw" style="background:var(--s4)"></i>Shipped (OB OK)</span></div>
+      </div>
+      <div class="chart" id="chart"></div>
+    </section>
+
+    <!-- accuracy + exceptions -->
+    <section class="card c4 side">
+      <div class="chead"><div><h2>Receiving accuracy</h2><p>Pallets that matched their MBOL</p></div></div>
+      <div class="acc">
+        <div class="gauge" id="g-acc" role="img" aria-label="99.1% receiving accuracy"></div>
+        <p>45 of 4,988 pallets were short or over</p>
+      </div>
+      <div class="elist">
+        <a href="#"><span class="eicon c"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z" fill="#dc3c3d"/><path d="M12 10v5M12 18h.01" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></span><div><div class="t">Short pallets</div><div class="d">On MBOL, never arrived</div></div><b>27</b></a>
+        <a href="#"><span class="eicon w"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#fbb315"/><path d="M12 7v6M12 16.5h.01" stroke="#141925" stroke-width="2.4" stroke-linecap="round"/></svg></span><div><div class="t">Over pallets</div><div class="d">Arrived, not on MBOL</div></div><b>18</b></a>
+        <a href="#"><span class="eicon c"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z" fill="#dc3c3d"/><path d="M12 10v5M12 18h.01" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></span><div><div class="t">MBOLs closed with exception</div><div class="d">Closed with a discrepancy</div></div><b>12</b></a>
+      </div>
+    </section>
+
+    <!-- table -->
+    <section class="card c12">
+      <div class="chead"><div><h2>Recent MBOLs</h2><p>Latest activity across all clients</p></div><a href="#" style="color:var(--brand);font-weight:600;font-size:13px;text-decoration:none">View all MBOLs →</a></div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>MBOL</th><th>Client</th><th>Pallets received</th><th>Status</th><th>Exceptions</th><th>Updated</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+const cs = getComputedStyle(document.documentElement);
+const cv = n => cs.getPropertyValue(n).trim();
+const fmt = n => n.toLocaleString('en-US');
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent && parent.append(e); return e; };
+
+/* tooltip */
+const tip = document.createElement('div'); tip.className = 'tip'; tip.setAttribute('role', 'status'); document.body.append(tip);
+function fillTip(head, rows) {
+  tip.replaceChildren();
+  if (head) { const h = document.createElement('div'); h.className = 'h'; h.textContent = head; tip.append(h); }
+  rows.forEach(r => { const row = document.createElement('div'); row.className = 'row';
+    const k = document.createElement('span'); k.className = 'k'; k.style.background = r.color;
+    const b = document.createElement('b'); b.textContent = r.value;
+    const l = document.createElement('span'); l.className = 'l'; l.textContent = r.label;
+    row.append(k, b, l); tip.append(row); });
+}
+function placeTip(x, y) { tip.style.opacity = 1; const w = tip.offsetWidth, h = tip.offsetHeight;
+  let left = x + 14, top = y - h - 12; if (left + w > innerWidth - 8) left = x - w - 14; if (top < 8) top = y + 18;
+  tip.style.left = left + 'px'; tip.style.top = top + 'px'; }
+const hideTip = () => { tip.style.opacity = 0; };
+function bindTip(node, content) {
+  node.setAttribute('tabindex', '0');
+  node.addEventListener('pointermove', e => { const c = content(); fillTip(c.head, c.rows); placeTip(e.clientX, e.clientY); });
+  node.addEventListener('pointerleave', hideTip);
+  node.addEventListener('focus', () => { const c = content(); fillTip(c.head, c.rows); const r = node.getBoundingClientRect(); placeTip(r.left + r.width / 2, r.top); });
+  node.addEventListener('blur', hideTip);
+}
+
+/* semicircle gauge (a meter for one ratio) */
+function gauge(host, ratio, label, sub, track, fill, stroke) {
+  const W = host.clientWidth, H = host.clientHeight, r = W / 2 - stroke / 2, cx = W / 2, cy = H - 4;
+  const svg = el('svg', { width: W, height: H }, host);
+  const arc = (a0, a1) => { const p = a => [cx + r * Math.cos(Math.PI * (1 - a)), cy - r * Math.sin(Math.PI * (1 - a))];
+    const [x0, y0] = p(a0), [x1, y1] = p(a1); return `M${x0},${y0}A${r},${r} 0 0 1 ${x1},${y1}`; };
+  el('path', { d: arc(0, 1), fill: 'none', stroke: track, 'stroke-width': stroke, 'stroke-linecap': 'round' }, svg);
+  el('path', { d: arc(0, ratio), fill: 'none', stroke: fill, 'stroke-width': stroke, 'stroke-linecap': 'round' }, svg);
+  const c = document.createElement('div'); c.className = 'c';
+  const b = document.createElement('b'); b.textContent = label; const s = document.createElement('span'); s.textContent = sub;
+  c.append(b, s); host.append(c);
+}
+gauge(document.getElementById('g-mbol'), 175 / 248, '71%', 'completed', 'rgba(255,255,255,.18)', '#ffffff', 12);
+gauge(document.getElementById('g-acc'), 0.991, '99.1%', 'accuracy', cv('--brand-wash'), cv('--s3'), 16);
+
+/* pallet columns */
+const PAL = [
+  { name: 'Not received', v: 386, c: '--s1' }, { name: 'IB OK', v: 1204, c: '--s2' },
+  { name: 'Short', v: 27, c: '--critical', icon: 'c' }, { name: 'Over', v: 18, c: '--warning', icon: 'w' },
+  { name: 'Planned', v: 412, c: '--s3' }, { name: 'OB OK', v: 2941, c: '--s4' },
+];
+(function () {
+  const cols = document.getElementById('cols'), colx = document.getElementById('colx');
+  PAL.forEach(p => {
+    const col = document.createElement('div'); col.className = 'col';
+    const b = document.createElement('b'); b.textContent = fmt(p.v);
+    const i = document.createElement('i'); i.style.height = `calc((100% - 26px) * ${p.v / 2941})`; i.style.background = cv(p.c);
+    col.append(b, i); cols.append(col);
+    bindTip(i, () => ({ head: p.name, rows: [{ color: cv(p.c), value: fmt(p.v), label: `pallets · ${(p.v / 4988 * 100).toFixed(1)}%` }] }));
+    const x = document.createElement('span');
+    if (p.icon) x.insertAdjacentHTML('beforeend', p.icon === 'c'
+      ? '<svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z" fill="#dc3c3d"/></svg>'
+      : '<svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#fbb315"/></svg>');
+    x.append(document.createTextNode(p.name)); colx.append(x);
+  });
+})();
+
+/* freight lanes */
+const FR = [{ name: 'Planned', v: 36, c: '--s1' }, { name: 'Loading', v: 9, c: '--s3', live: true }, { name: 'Loaded', v: 22, c: '--s4' }];
+(function () {
+  const host = document.getElementById('lanes');
+  FR.forEach(f => {
+    const lane = document.createElement('div'); lane.className = 'lane';
+    lane.innerHTML = `<div class="row"><span><i class="sw"></i><span class="nm"></span></span><span><b></b></span></div><div class="track"><i></i></div>`;
+    lane.querySelector('.sw').style.background = cv(f.c);
+    lane.querySelector('.nm').textContent = f.name;
+    if (f.live) lane.querySelector('.nm').insertAdjacentHTML('afterend', '<span class="live">On dock now</span>');
+    lane.querySelector('b').textContent = f.v;
+    const bar = lane.querySelector('.track i'); bar.style.width = (f.v / 67 * 100) + '%'; bar.style.background = cv(f.c);
+    host.append(lane);
+  });
+})();
+
+/* grouped column chart: received vs shipped (sample) */
+const REC = [221, 240, 198, 256, 271, 230, 182, 244, 262, 285, 250, 268, 279, 301];
+const SHP = [188, 201, 176, 214, 230, 198, 162, 205, 221, 240, 212, 226, 234, 234];
+const DAYS = REC.map((_, i) => new Date(2026, 11, 5 + i).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+function chart() {
+  const host = document.getElementById('chart'); host.replaceChildren();
+  const W = host.clientWidth, H = 280, top = 12, bottom = 28, left = 36, right = 8;
+  const ph = H - top - bottom, pw = W - left - right, max = 400, base = top + ph;
+  const svg = el('svg', { width: W, height: H, role: 'img', 'aria-label': 'Pallets received and shipped per day, last 14 days' }, host);
+  [0, 100, 200, 300, 400].forEach(t => {
+    const y = base - t / max * ph;
+    el('line', { x1: left, x2: left + pw, y1: y, y2: y, stroke: t ? cv('--grid') : cv('--axis'), 'stroke-width': 1 }, svg);
+    const tx = el('text', { x: left - 8, y: y + 4, 'text-anchor': 'end', 'font-size': 11, fill: cv('--ink-3'), class: 'tnum' }, svg); tx.textContent = t;
+  });
+  const band = pw / REC.length, bw = Math.min(14, band * 0.3), gap = 2, colors = [cv('--s2'), cv('--s4')];
+  const bar = (x, v, c) => { const h = v / max * ph, y = base - h, r = Math.min(4, h);
+    return el('path', { d: `M${x},${base}V${y + r}Q${x},${y} ${x + r},${y}H${x + bw - r}Q${x + bw},${y} ${x + bw},${y + r}V${base}Z`, fill: c }, svg); };
+  const groups = [];
+  REC.forEach((v, i) => {
+    const cx = left + i * band + band / 2;
+    groups.push([bar(cx - bw - gap / 2, v, colors[0]), bar(cx + gap / 2, SHP[i], colors[1])]);
+    if ((REC.length - 1 - i) % (band < 44 ? 2 : 1) === 0) {
+      const t = el('text', { x: cx, y: H - 8, 'text-anchor': 'middle', 'font-size': 11, fill: cv('--ink-3') }, svg); t.textContent = DAYS[i];
+    }
+  });
+  REC.forEach((v, i) => {
+    const hit = el('rect', { x: left + i * band, y: top, width: band, height: ph, fill: 'transparent' }, svg);
+    hit.addEventListener('pointerenter', () => groups.forEach((g, gi) => g.forEach(p => p.setAttribute('fill-opacity', gi === i ? 1 : .35))));
+    hit.addEventListener('pointerleave', () => groups.forEach(g => g.forEach(p => p.setAttribute('fill-opacity', 1))));
+    bindTip(hit, () => ({ head: DAYS[i], rows: [{ color: colors[0], value: v, label: 'received' }, { color: colors[1], value: SHP[i], label: 'shipped' }] }));
+  });
+}
+chart();
+let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(chart, 60); }).observe(document.getElementById('chart'));
+
+/* recent MBOLs (sample rows) */
+const ROWS = [
+  ['MB-24118', 'Northwind Retail', 42, 42, 'Closed', 0, '12 min ago'],
+  ['MB-24117', 'Harbor Home Goods', 31, 36, 'Receiving', 0, '25 min ago'],
+  ['MB-24115', 'Atlas Outdoor', 58, 60, 'Closed with exception', 2, '1 h ago'],
+  ['MB-24114', 'Northwind Retail', 0, 24, 'Pending', 0, '2 h ago'],
+  ['MB-24112', 'Cedar & Co.', 18, 40, 'Receiving', 0, '3 h ago'],
+  ['MB-24109', 'Harbor Home Goods', 27, 27, 'Closed', 0, '5 h ago'],
+];
+const PILL = { 'Pending': 'p-pending', 'Receiving': 'p-receiving', 'Closed': 'p-closed', 'Closed with exception': 'p-exc' };
+(function () {
+  const tb = document.getElementById('rows');
+  ROWS.forEach(([id, client, got, exp, status, exc, when]) => {
+    const tr = tb.insertRow();
+    const td = (cls) => { const c = tr.insertCell(); if (cls) c.className = cls; return c; };
+    td('mono').textContent = id;
+    td().textContent = client;
+    const p = td(); p.innerHTML = '<div class="prog"><div class="bar"><i></i></div><span></span></div>';
+    p.querySelector('i').style.width = (got / exp * 100) + '%'; p.querySelector('span').textContent = `${got} / ${exp}`;
+    const s = td(); const pill = document.createElement('span'); pill.className = 'pill ' + PILL[status]; pill.textContent = status; s.append(pill);
+    const e = td(); e.textContent = exc ? `${exc} short` : '—'; if (!exc) e.className = 'muted'; else e.style.color = 'var(--crit-text)', e.style.fontWeight = 600;
+    const w = td(); w.textContent = when; w.className = 'muted';
+  });
+})();
+
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+  b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true');
+}));
+</script>
+</body>
+</html>

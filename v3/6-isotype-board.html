@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard v3 · 6 Isotype Board</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --page: #f4f5f9; --surface: #ffffff; --side: #111933;
+    --ink: #141925; --ink-2: #586075; --ink-3: #8b93a5; --line: #e6e8ef;
+    --s1: #a3b3f2; --s2: #6c84e4; --s3: #3454d1; --s4: #1c2c8c;
+    --critical: #dc3c3d; --warning: #fbb315; --crit-text: #b42318; --good-text: #0f7a2b;
+    --brand-wash: #eef1fd; --radius: 16px;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: Inter, system-ui, sans-serif; background: var(--page); color: var(--ink); font-size: 14px; -webkit-font-smoothing: antialiased; }
+  .app { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
+
+  /* sidebar */
+  aside { background: var(--side); color: #c6cce0; padding: 20px 14px; display: flex; flex-direction: column; gap: 4px; position: sticky; top: 0; height: 100vh; }
+  .logo { display: flex; align-items: center; gap: 10px; padding: 4px 10px 22px; color: #fff; font-weight: 700; font-size: 16px; letter-spacing: -0.01em; }
+  .logo i { width: 30px; height: 30px; border-radius: 9px; background: var(--s3); display: grid; place-items: center; }
+  .navlabel { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: #6b7699; padding: 14px 12px 6px; }
+  aside a { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 10px; color: inherit; text-decoration: none; font-size: 14px; font-weight: 500; }
+  aside a:hover { background: rgba(255,255,255,.05); color: #fff; }
+  aside a.on { background: rgba(255,255,255,.09); color: #fff; }
+  aside a svg { width: 18px; height: 18px; flex: none; opacity: .85; }
+  aside a .count { margin-left: auto; font-size: 11px; font-weight: 600; background: var(--critical); color: #fff; border-radius: 999px; padding: 1px 7px; }
+  .side-foot { margin-top: auto; padding: 12px; border-radius: 12px; background: rgba(255,255,255,.05); font-size: 12px; color: #9aa3bf; }
+  .side-foot b { display: block; color: #fff; font-size: 13px; margin-bottom: 2px; }
+
+  main { padding: 24px 30px 48px; min-width: 0; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+  .sub { color: var(--ink-2); font-size: 13px; margin-top: 3px; }
+  .controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .sample { font-size: 12px; font-weight: 500; color: var(--ink-2); border: 1px dashed #c3c9d6; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+  .seg { display: flex; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 3px; max-width: 100%; overflow-x: auto; }
+  .seg button { white-space: nowrap; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 500; color: var(--ink-2); padding: 6px 12px; border-radius: 7px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--side); color: #fff; }
+
+  .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px; min-width: 0; }
+  .c3 { grid-column: span 3; } .c5 { grid-column: span 5; } .c7 { grid-column: span 7; } .c12 { grid-column: span 12; }
+  .chead { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+  .chead h2 { font-size: 15px; font-weight: 600; }
+  .chead p { font-size: 13px; color: var(--ink-2); margin-top: 3px; }
+
+  /* KPI tiles with mini bars */
+  .kpi { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+  .kpi .k { font-size: 13px; color: var(--ink-2); font-weight: 500; display: flex; align-items: center; gap: 7px; }
+  .kpi .v { font-size: 30px; font-weight: 700; letter-spacing: -0.03em; margin-top: 6px; line-height: 1.1; }
+  .kpi .d { font-size: 12px; color: var(--ink-3); margin-top: 4px; }
+  .kpi .d b { font-weight: 600; }
+  .bars { display: flex; align-items: flex-end; gap: 3px; height: 44px; flex: none; }
+  .bars i { width: 7px; border-radius: 2px 2px 0 0; background: #dfe4f3; display: block; }
+  .bars i:last-child { background: var(--s3); }
+  .bars.bad i:last-child { background: var(--critical); }
+
+  /* MBOL board */
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { font: inherit; font-size: 12px; font-weight: 500; color: var(--ink-2); background: #f4f5f9; border: 1px solid transparent; border-radius: 999px; padding: 5px 11px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
+  .chip b { color: var(--ink); font-weight: 600; }
+  .chip[aria-pressed="true"] { background: var(--surface); border-color: var(--ink); color: var(--ink); }
+  .sw { width: 9px; height: 9px; border-radius: 3px; display: inline-block; flex: none; }
+  .board { display: grid; grid-template-columns: repeat(auto-fill, minmax(19px, 1fr)); gap: 4px; }
+  .board i { aspect-ratio: 1; border-radius: 3px; display: block; transition: opacity .15s, transform .15s; }
+  .board i:hover { transform: scale(1.35); position: relative; z-index: 1; }
+  .board.filtered i { opacity: .14; }
+  .board.filtered i.on { opacity: 1; }
+  .foot { font-size: 12px; color: var(--ink-3); margin-top: 12px; }
+
+  /* isotype rows */
+  .iso { display: flex; flex-direction: column; gap: 4px; }
+  .irow { display: grid; grid-template-columns: 130px minmax(0, 1fr) 64px; align-items: center; gap: 14px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .irow:first-child { border-top: 0; }
+  .irow .n { font-size: 13px; color: var(--ink-2); display: flex; align-items: center; gap: 8px; }
+  .irow .n .live { font-size: 10px; font-weight: 700; color: var(--s3); background: var(--brand-wash); padding: 2px 6px; border-radius: 999px; text-transform: uppercase; letter-spacing: .05em; }
+  .irow .c { text-align: right; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  #freight .irow { grid-template-columns: 1fr 56px; padding: 12px 0; }
+  #freight .irow .icons { grid-column: 1 / -1; grid-row: 2; gap: 6px 5px; }
+  .icons { display: flex; flex-wrap: wrap; gap: 4px 3px; }
+  .icons svg { display: block; flex: none; }
+  .icons .part { overflow: hidden; flex: none; }
+  .key { font-size: 12px; color: var(--ink-3); display: inline-flex; align-items: center; gap: 6px; }
+
+  .tip { position: fixed; pointer-events: none; background: #141925; color: #fff; border-radius: 8px; padding: 7px 10px; font-size: 12px; box-shadow: 0 8px 24px rgba(16,24,40,.2); opacity: 0; transition: opacity .1s; z-index: 10; white-space: nowrap; }
+  .tip b { font-weight: 600; }
+  .tip span { color: #c3c9d6; }
+
+  @media (max-width: 1280px) {
+    .c3 { grid-column: span 6; }
+    .c7, .c5 { grid-column: span 12; }
+  }
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; }
+    aside { position: static; height: auto; flex-direction: row; flex-wrap: nowrap; overflow-x: auto; padding: 10px; gap: 4px; align-items: center; }
+    .logo { padding: 4px 10px; }
+    .navlabel, .side-foot { display: none; }
+    aside a { white-space: nowrap; }
+  }
+  @media (max-width: 640px) {
+    main { padding: 18px 14px 40px; }
+    .c3 { grid-column: span 12; }
+    .irow { grid-template-columns: 1fr 56px; }
+    .irow .icons { grid-column: 1 / -1; grid-row: 2; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="truck" viewBox="0 0 28 18"><rect x="0.5" y="1" width="17" height="11" rx="1.5" fill="currentColor"/><path d="M18.5 4.5h4.6l3.9 4v3.5h-8.5z" fill="currentColor" opacity=".78"/><circle cx="5" cy="14.5" r="2.4" fill="#2b3245"/><circle cx="22" cy="14.5" r="2.4" fill="#2b3245"/></symbol>
+  <symbol id="pallet" viewBox="0 0 22 22"><rect x="2" y="1" width="18" height="14" rx="2" fill="currentColor"/><rect x="1" y="16" width="20" height="2.4" rx="1" fill="currentColor" opacity=".6"/><rect x="2" y="18.4" width="3.2" height="2.6" fill="currentColor" opacity=".6"/><rect x="9.4" y="18.4" width="3.2" height="2.6" fill="currentColor" opacity=".6"/><rect x="16.8" y="18.4" width="3.2" height="2.6" fill="currentColor" opacity=".6"/></symbol>
+</svg>
+
+<div class="app">
+  <aside>
+    <div class="logo"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m21 8-9-5-9 5 9 5 9-5Z"/><path d="M3 8v8l9 5 9-5V8"/></svg></i>Warehouse ERP</div>
+    <a class="on" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Dashboard</a>
+    <div class="navlabel">Inbound</div>
+    <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5"/></svg>MBOL</a>
+    <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 8-9-5-9 5 9 5 9-5Z"/><path d="M3 8v8l9 5 9-5V8"/></svg>Pallets</a>
+    <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 10v5"/></svg>Exceptions<span class="count">57</span></a>
+    <div class="navlabel">Outbound</div>
+    <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6h13v10H1zM14 10h4l4 4v2h-8z"/></svg>Freight</a>
+    <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Deliveries</a>
+    <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>Reports</a>
+    <div class="side-foot"><b>Main warehouse</b>Switch warehouse</div>
+  </aside>
+
+  <main>
+    <div class="top">
+      <div><h1>Dashboard</h1><p class="sub">Updated 2 min ago</p></div>
+      <div class="controls">
+        <span class="sample">Preview · sample data</span>
+        <div class="seg" role="group" aria-label="Date range"><button>Today</button><button aria-pressed="true">7 days</button><button>30 days</button><button>Custom</button></div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <section class="card c3"><div class="kpi"><div><div class="k">Total MBOL</div><div class="v">248</div><div class="d"><b style="color:var(--good-text)">+14</b> this week</div></div><div class="bars" data-v="30,34,31,38,36,41,44"></div></div></section>
+      <section class="card c3"><div class="kpi"><div><div class="k">Pallets</div><div class="v">4,988</div><div class="d"><b style="color:var(--good-text)">+6.2%</b> this week</div></div><div class="bars" data-v="610,655,702,690,760,801,822"></div></div></section>
+      <section class="card c3"><div class="kpi"><div><div class="k">Freight loads</div><div class="v">67</div><div class="d"><b style="color:var(--ink)">9</b> loading now</div></div><div class="bars" data-v="52,58,61,55,63,60,67"></div></div></section>
+      <section class="card c3"><div class="kpi"><div><div class="k"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z" fill="#dc3c3d"/></svg>Open exceptions</div><div class="v">57</div><div class="d"><b style="color:var(--crit-text)">+5</b> this week</div></div><div class="bars bad" data-v="44,47,45,50,48,52,57"></div></div></section>
+
+      <section class="card c7">
+        <div class="chead">
+          <div><h2>MBOL board</h2><p>One square per MBOL. Pick a status to find them.</p></div>
+        </div>
+        <div class="chips" id="chips" role="group" aria-label="Filter MBOLs by status" style="margin-bottom:16px"></div>
+        <div class="board" id="board" role="img" aria-label="248 MBOLs by status"></div>
+        <p class="foot">Hover a square to see the MBOL. Click one to open it.</p>
+      </section>
+
+      <section class="card c5">
+        <div class="chead">
+          <div><h2>Freight</h2><p>67 loads · one truck per load</p></div>
+        </div>
+        <div class="iso" id="freight"></div>
+      </section>
+
+      <section class="card c12">
+        <div class="chead">
+          <div><h2>Pallets</h2><p>4,988 pallets by status</p></div>
+          <span class="key"><svg width="16" height="16"><use href="#pallet" style="color:#8b93a5"/></svg>= 100 pallets</span>
+        </div>
+        <div class="iso" id="pallets"></div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script>
+const cs = getComputedStyle(document.documentElement);
+const cv = n => cs.getPropertyValue(n).trim();
+const fmt = n => n.toLocaleString('en-US');
+
+const tip = document.createElement('div'); tip.className = 'tip'; tip.setAttribute('role', 'status'); document.body.append(tip);
+function showTip(e, strong, rest) {
+  tip.replaceChildren(); const b = document.createElement('b'); b.textContent = strong; const s = document.createElement('span'); s.textContent = '  ' + rest;
+  tip.append(b, s); tip.style.opacity = 1;
+  const w = tip.offsetWidth, h = tip.offsetHeight; let left = e.clientX + 12, top = e.clientY - h - 10;
+  if (left + w > innerWidth - 8) left = e.clientX - w - 12; if (top < 8) top = e.clientY + 16;
+  tip.style.left = left + 'px'; tip.style.top = top + 'px';
+}
+const hideTip = () => { tip.style.opacity = 0; };
+
+/* KPI mini bars (sample history) */
+document.querySelectorAll('.bars').forEach(b => {
+  const v = b.dataset.v.split(',').map(Number), max = Math.max(...v), min = Math.min(...v) * 0.8;
+  v.forEach(x => { const i = document.createElement('i'); i.style.height = (12 + (x - min) / (max - min) * 32) + 'px'; b.append(i); });
+});
+
+/* MBOL board */
+const MBOL = [
+  { key: 'pending', name: 'Pending', v: 42, c: '--s1' }, { key: 'receiving', name: 'Receiving', v: 31, c: '--s2' },
+  { key: 'closed', name: 'Closed', v: 163, c: '--s4' }, { key: 'exception', name: 'Closed with exception', v: 12, c: '--critical' },
+];
+(function () {
+  const board = document.getElementById('board'), chips = document.getElementById('chips');
+  let id = 24118;
+  const squares = [];
+  MBOL.forEach(m => { for (let i = 0; i < m.v; i++) {
+    const sq = document.createElement('i'); sq.style.background = cv(m.c); sq.dataset.k = m.key;
+    const label = 'MB-' + (id--);
+    sq.addEventListener('pointermove', e => showTip(e, label, m.name)); sq.addEventListener('pointerleave', hideTip);
+    board.append(sq); squares.push(sq);
+  } });
+  const all = document.createElement('button'); all.className = 'chip'; all.setAttribute('aria-pressed', 'true'); all.innerHTML = 'All <b>248</b>'; chips.append(all);
+  const buttons = [all];
+  MBOL.forEach(m => {
+    const c = document.createElement('button'); c.className = 'chip'; c.setAttribute('aria-pressed', 'false');
+    const sw = document.createElement('i'); sw.className = 'sw'; sw.style.background = cv(m.c);
+    const b = document.createElement('b'); b.textContent = m.v;
+    c.append(sw, document.createTextNode(m.name), b); c.dataset.k = m.key; chips.append(c); buttons.push(c);
+  });
+  buttons.forEach(btn => btn.addEventListener('click', () => {
+    buttons.forEach(x => x.setAttribute('aria-pressed', String(x === btn)));
+    const k = btn.dataset.k;
+    board.classList.toggle('filtered', !!k);
+    squares.forEach(s => s.classList.toggle('on', s.dataset.k === k));
+  }));
+})();
+
+/* isotype rows */
+function isoRows(hostId, rows, symbol, unit, size) {
+  const host = document.getElementById(hostId);
+  rows.forEach(r => {
+    const row = document.createElement('div'); row.className = 'irow';
+    const n = document.createElement('div'); n.className = 'n';
+    if (r.icon) n.insertAdjacentHTML('beforeend', r.icon === 'c'
+      ? '<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z" fill="#dc3c3d"/></svg>'
+      : '<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#fbb315"/></svg>');
+    else { const sw = document.createElement('i'); sw.className = 'sw'; sw.style.background = cv(r.c); n.append(sw); }
+    n.append(document.createTextNode(r.name));
+    if (r.live) n.insertAdjacentHTML('beforeend', '<span class="live">Now</span>');
+    const icons = document.createElement('div'); icons.className = 'icons'; icons.style.color = cv(r.c);
+    const units = r.v / unit, full = Math.floor(units), frac = units - full;
+    const [w, h] = size;
+    const make = () => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('width', w); s.setAttribute('height', h);
+      const u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); u.setAttribute('href', '#' + symbol); s.append(u); return s; };
+    for (let i = 0; i < full; i++) icons.append(make());
+    if (frac > 0.04) { const p = document.createElement('span'); p.className = 'part'; p.style.width = Math.max(3, Math.round(w * frac)) + 'px'; p.append(make()); icons.append(p); }
+    icons.addEventListener('pointermove', e => showTip(e, fmt(r.v), `${r.name.toLowerCase()} ${unit === 1 ? 'loads' : 'pallets'}`));
+    icons.addEventListener('pointerleave', hideTip);
+    const c = document.createElement('div'); c.className = 'c'; c.textContent = fmt(r.v);
+    row.append(n, icons, c); host.append(row);
+  });
+}
+isoRows('freight', [
+  { name: 'Planned', v: 36, c: '--s1' }, { name: 'Loading', v: 9, c: '--s3', live: true }, { name: 'Loaded', v: 22, c: '--s4' },
+], 'truck', 1, [32, 21]);
+isoRows('pallets', [
+  { name: 'Not received', v: 386, c: '--s1' }, { name: 'IB OK', v: 1204, c: '--s2' },
+  { name: 'Short', v: 27, c: '--critical', icon: 'c' }, { name: 'Over', v: 18, c: '--warning', icon: 'w' },
+  { name: 'Planned', v: 412, c: '--s3' }, { name: 'OB OK', v: 2941, c: '--s4' },
+], 'pallet', 100, [24, 24]);
+
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+  b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true');
+}));
+</script>
+</body>
+</html>

@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard v3 · 4 Isometric Warehouse</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --page: #eef1f7; --surface: #ffffff;
+    --ink: #151a26; --ink-2: #576074; --ink-3: #8a92a3; --line: #e5e8f0;
+    --s1: #a3b3f2; --s2: #6c84e4; --s3: #3454d1; --s4: #1c2c8c;
+    --critical: #dc3c3d; --warning: #fbb315; --crit-text: #b42318;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: Inter, system-ui, sans-serif; background: var(--page); color: var(--ink); font-size: 14px; -webkit-font-smoothing: antialiased; }
+  .page { max-width: 1440px; margin: 0 auto; padding: 26px 32px 48px; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+  h1 { font-size: 24px; font-weight: 600; letter-spacing: -0.015em; }
+  .sub { color: var(--ink-2); font-size: 13px; margin-top: 3px; }
+  .controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .sample { font-size: 12px; font-weight: 500; color: var(--ink-2); border: 1px dashed #c3c9d6; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+  .seg { display: flex; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 3px; max-width: 100%; overflow-x: auto; }
+  .seg button { white-space: nowrap; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 500; color: var(--ink-2); padding: 6px 12px; border-radius: 7px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+
+  /* attention strip */
+  .alert { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 18px; margin-bottom: 16px; font-size: 13px; color: var(--ink-2); }
+  .alert strong { color: var(--ink); font-weight: 600; }
+  .alert .item { display: inline-flex; align-items: center; gap: 8px; }
+  .alert .item b { color: var(--ink); font-size: 15px; font-weight: 600; }
+  .alert .sep { width: 1px; height: 18px; background: var(--line); }
+  .alert a { margin-left: auto; color: var(--s3); font-weight: 600; text-decoration: none; }
+
+  /* hero */
+  .hero { background: linear-gradient(180deg, #ffffff 0%, #f6f8fd 100%); border: 1px solid var(--line); border-radius: 20px; padding: 22px; display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(340px, 1fr); gap: 22px; }
+  .scene { position: relative; align-self: center; }
+  .scene svg { display: block; width: 100%; height: auto; }
+  .art { position: relative; }
+  .scene-title { position: absolute; left: 6px; top: 4px; }
+  .scene-title h2 { font-size: 17px; font-weight: 600; }
+  .scene-title p { font-size: 13px; color: var(--ink-2); margin-top: 3px; }
+  .pin { position: absolute; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+  .pin span { width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: #fff; font-weight: 600; font-size: 13px; display: grid; place-items: center; box-shadow: 0 0 0 4px rgba(255,255,255,.9), 0 6px 14px rgba(21,26,38,.25); transition: transform .15s, background .15s; }
+  .pin i { width: 2px; height: 22px; background: var(--ink); opacity: .35; }
+  .pin.on span { background: var(--s3); transform: scale(1.15); }
+
+  .zones { display: grid; grid-template-rows: repeat(4, auto); gap: 10px; align-content: center; }
+  .zone { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: grid; grid-template-columns: 30px 1fr; gap: 0 12px; transition: border-color .15s, box-shadow .15s; }
+  .zone:hover, .zone.on { border-color: #b9c4f3; box-shadow: 0 8px 24px rgba(52,84,209,.10); }
+  .zone .n { width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: #fff; font-weight: 600; font-size: 13px; display: grid; place-items: center; grid-row: span 2; }
+  .zone.on .n { background: var(--s3); }
+  .zhead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .zhead .t { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-3); }
+  .zhead .total { font-size: 13px; color: var(--ink-2); }
+  .zhead .total b { font-size: 22px; color: var(--ink); font-weight: 600; letter-spacing: -0.02em; margin-right: 4px; }
+  .zbody { margin-top: 8px; }
+  .thin { display: flex; gap: 2px; height: 6px; margin-bottom: 9px; }
+  .thin i { border-radius: 3px; display: block; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--ink-2); }
+  .chips span { display: inline-flex; align-items: center; gap: 6px; }
+  .chips b { color: var(--ink); font-weight: 600; }
+  .sw { width: 9px; height: 9px; border-radius: 3px; display: inline-block; flex: none; }
+  .ic { width: 12px; height: 12px; flex: none; }
+
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 12px; color: var(--ink-2); margin-top: 14px; padding: 0 6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 7px; }
+  .ghost { width: 10px; height: 10px; border: 1.5px dashed var(--ink-3); border-radius: 3px; }
+
+  @media (max-width: 1100px) {
+    .hero { grid-template-columns: 1fr; }
+    .scene-title { position: static; margin-bottom: 8px; }
+    .zones { grid-template-columns: 1fr 1fr; grid-template-rows: none; }
+  }
+  @media (max-width: 640px) {
+    .page { padding: 18px 14px 36px; }
+    .zones { grid-template-columns: 1fr; }
+    .hero { padding: 14px; }
+    .alert a { margin-left: 0; }
+    .pin span { width: 24px; height: 24px; font-size: 12px; }
+    .pin i { height: 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top">
+    <div>
+      <h1>Warehouse overview</h1>
+      <p class="sub">Main warehouse · updated 2 min ago</p>
+    </div>
+    <div class="controls">
+      <span class="sample">Preview · sample data</span>
+      <div class="seg" role="group" aria-label="Date range"><button>Today</button><button aria-pressed="true">7 days</button><button>30 days</button><button>Custom</button></div>
+    </div>
+  </div>
+
+  <div class="alert" role="status">
+    <svg class="ic" style="width:18px;height:18px" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z" fill="#dc3c3d"/><path d="M12 10v5M12 18h.01" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
+    <strong>57 exceptions need review</strong>
+    <span class="sep"></span>
+    <span class="item"><b>27</b> short pallets</span>
+    <span class="item"><b>18</b> over pallets</span>
+    <span class="item"><b>12</b> MBOLs closed with exception</span>
+    <a href="#">Review all →</a>
+  </div>
+
+  <section class="hero" aria-label="Warehouse at a glance">
+    <div class="scene" id="scene">
+      <div class="scene-title"><h2>Warehouse at a glance</h2><p>From the inbound dock to the outbound dock</p></div>
+    </div>
+    <div class="zones" id="zones"></div>
+  </section>
+
+  <div class="legend" id="legend"></div>
+</div>
+
+<script>
+const cs = getComputedStyle(document.documentElement);
+const cv = n => cs.getPropertyValue(n).trim();
+const fmt = n => n.toLocaleString('en-US');
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent && parent.append(e); return e; };
+
+/* ---------- zone data (sample) ---------- */
+const ZONES = [
+  { id: 1, title: 'Inbound dock · MBOL', total: 248, unit: 'MBOLs', at: [3, 2, 6.6], parts: [
+    { name: 'Pending', v: 42, c: '--s1' }, { name: 'Receiving', v: 31, c: '--s2' },
+    { name: 'Closed', v: 163, c: '--s4' }, { name: 'Closed with exception', v: 12, c: '--critical', icon: 'crit' } ] },
+  { id: 2, title: 'Receiving & storage · Pallets', total: 1635, unit: 'pallets', at: [16, 1, 8.2], parts: [
+    { name: 'Not received', v: 386, c: '--s1' }, { name: 'IB OK', v: 1204, c: '--s2' },
+    { name: 'Short', v: 27, c: '--critical', icon: 'crit' }, { name: 'Over', v: 18, c: '--warning', icon: 'warn' } ] },
+  { id: 3, title: 'Staging · Pallets', total: 3353, unit: 'pallets', at: [30.5, 2, 4.5], parts: [
+    { name: 'Planned', v: 412, c: '--s3' }, { name: 'OB OK', v: 2941, c: '--s4' } ] },
+  { id: 4, title: 'Outbound dock · Freight', total: 67, unit: 'loads', at: [40, 1.5, 6.4], parts: [
+    { name: 'Planned', v: 36, c: '--s1' }, { name: 'Loading', v: 9, c: '--s3' }, { name: 'Loaded', v: 22, c: '--s4' } ] },
+];
+const ICONS = {
+  crit: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z" fill="#dc3c3d"/></svg>',
+  warn: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#fbb315"/></svg>',
+};
+
+/* ---------- isometric engine ---------- */
+const S = 15, CX = Math.cos(Math.PI / 6) * S, CY = 0.5 * S;
+const P = (x, y, z = 0) => [(x - y) * CX, (x + y) * CY - z * S];
+const items = [];
+function tint(hex, f) { // f > 0 lighten, f < 0 darken
+  const n = parseInt(hex.replace('#', ''), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  const t = f < 0 ? 0 : 255, p = Math.abs(f);
+  r = Math.round(r + (t - r) * p); g = Math.round(g + (t - g) * p); b = Math.round(b + (t - b) * p);
+  return `rgb(${r},${g},${b})`;
+}
+function box(x, y, z, w, d, h, color, o = {}) {
+  items.push({ key: (x + w / 2) + (y + d / 2) + (z + h / 2) * 0.9 + (o.bias || 0), draw: g => {
+    const top = [P(x, y, z + h), P(x + w, y, z + h), P(x + w, y + d, z + h), P(x, y + d, z + h)];
+    const left = [P(x, y + d, z), P(x + w, y + d, z), P(x + w, y + d, z + h), P(x, y + d, z + h)];
+    const right = [P(x + w, y, z), P(x + w, y + d, z), P(x + w, y + d, z + h), P(x + w, y, z + h)];
+    const path = pts => 'M' + pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join('L') + 'Z';
+    if (o.ghost) {
+      const a = { fill: 'none', stroke: color, 'stroke-width': 1.1, 'stroke-dasharray': '3 2.5', 'stroke-linejoin': 'round' };
+      [left, right, top].forEach(f => el('path', { d: path(f), ...a }, g));
+      return;
+    }
+    const faces = [[left, tint(color, o.flat ? -0.04 : -0.1)], [right, tint(color, o.flat ? -0.08 : -0.24)], [top, tint(color, o.lift || 0)]];
+    faces.forEach(([f, c]) => el('path', { d: path(f), fill: c, stroke: c, 'stroke-width': 0.6, 'stroke-linejoin': 'round' }, g));
+  } });
+}
+function pallet(x, y, z, color, o = {}) {
+  if (o.ghost) { box(x, y, z, 1.7, 1.7, 1.35, color, { ghost: true }); return; }
+  box(x, y, z, 1.7, 1.7, 0.24, '#c7cedb');
+  box(x + 0.08, y + 0.08, z + 0.24, 1.54, 1.54, 1.1, color, { lift: 0.08 });
+}
+function truck(x, y, color, o = {}) { // trailer along x; cab on the side given
+  const ghost = o.ghost;
+  if (o.cabFirst) {
+    box(x, y + 0.3, 0.35, 2.2, 2.3, 2.6, color, { ghost });
+    box(x + 2.4, y, 0.35, 6.4, 2.9, 3.3, ghost ? color : '#ffffff', { ghost, flat: true });
+    if (!ghost) box(x + 2.4, y + 2.9, 1.5, 6.4, 0.02, 0.45, color, { bias: 0.1 });
+  } else {
+    box(x, y, 0.35, 6.4, 2.9, 3.3, ghost ? color : '#ffffff', { ghost, flat: true });
+    if (!ghost) box(x, y + 2.9, 1.5, 6.4, 0.02, 0.45, color, { bias: 0.1 });
+    box(x + 6.6, y + 0.3, 0.35, 2.2, 2.3, 2.6, color, { ghost });
+  }
+}
+
+function buildScene() {
+  const C = n => cv(n);
+  // ground and building
+  box(-4.5, -2, -0.7, 51, 28, 0.7, '#e3e8f2', { bias: -100 });
+  box(7, 0, 0, 28, 24, 0.12, '#f9fafd', { bias: -90 });
+  box(8, 1, 0.12, 6.6, 22, 0.01, '#eef2fd', { bias: -80 });   // receiving zone tint
+  box(28, 1, 0.12, 6, 22, 0.01, '#e9edfb', { bias: -80 });    // staging zone tint
+  box(7, -0.7, 0, 28, 0.7, 5.2, '#dbe1ee', { bias: -70, flat: true });
+  for (let i = 0; i < 3; i++) { // dock plates
+    box(6.4, 2.5 + i * 6.5, 0.12, 0.9, 3.0, 0.05, '#c9d1e3', { bias: -60 });
+    box(34.7, 2.5 + i * 6.5, 0.12, 0.9, 3.0, 0.05, '#c9d1e3', { bias: -60 });
+  }
+
+  // inbound trucks (MBOL)
+  truck(-2.4, 2.5, C('--s2'), { cabFirst: true });
+  truck(-2.4, 9, C('--s2'), { cabFirst: true });
+  truck(-2.4, 15.5, C('--s1'), { cabFirst: true, ghost: true });
+
+  // receiving floor
+  const rec = [
+    ['g', 'b', 'b'], ['b', 'b', 'w'], ['g', 'b', 'b'], ['b', 'r', 'b'], ['b', 'b', 'g'], ['b', 'b', 'b'], ['g', 'b', 'b'],
+  ];
+  rec.forEach((row, j) => row.forEach((k, i) => {
+    const x = 8.5 + i * 2.1, y = 2 + j * 2.9;
+    if (k === 'b') pallet(x, y, 0.12, C('--s2'));
+    if (k === 'g') pallet(x, y, 0.12, C('--ink-3'), { ghost: true });
+    if (k === 'r') pallet(x, y, 0.12, C('--critical'), { ghost: true });
+    if (k === 'w') pallet(x, y, 0.12, C('--warning'));
+  }));
+
+  // racks (IB OK storage, some planned picks)
+  [2.5, 9.5, 16.5].forEach((ry, ri) => {
+    const x0 = 16, bays = 4, bw = 2.6, levels = [0.12, 2.1, 4.08];
+    [0, bays].forEach(b => { // end frames
+      box(x0 + b * bw - 0.1, ry, 0.12, 0.2, 0.2, 5.9, '#7f8ba5');
+      box(x0 + b * bw - 0.1, ry + 2.1, 0.12, 0.2, 0.2, 5.9, '#7f8ba5');
+    });
+    levels.forEach((z, li) => {
+      for (let b = 0; b < bays; b++) {
+        const bx = x0 + b * bw;
+        if (li) box(bx, ry, z - 0.16, bw, 2.3, 0.16, '#c5cddc', { flat: true });
+        const pick = (ri + b + li) % 5 === 0, empty = (ri * 3 + b * 7 + li) % 6 === 0;
+        if (!empty) pallet(bx + 0.45, ry + 0.3, z, pick ? C('--s3') : C('--s2'));
+      }
+    });
+  });
+
+  // staging lanes: planned + OB OK
+  for (let j = 0; j < 6; j++) {
+    pallet(28.6, 2 + j * 3.4, 0.12, j % 3 === 0 ? C('--s3') : C('--s4'));
+    pallet(31, 2 + j * 3.4, 0.12, j % 2 ? C('--s4') : C('--s3'));
+    if (j % 2 === 0) pallet(31, 2 + j * 3.4, 1.46, C('--s4'));
+  }
+
+  // outbound trucks (freight)
+  truck(35.8, 2.5, C('--s3'));                 // loading
+  pallet(35.9, 3.1, 0.35, C('--s4'));         // pallet going in
+  truck(35.8, 9, C('--s4'));                   // loaded
+  truck(35.8, 15.5, C('--s1'), { ghost: true }); // planned
+}
+
+function renderScene() {
+  buildScene();
+  items.sort((a, b) => a.key - b.key);
+  const host = document.getElementById('scene');
+  const svg = el('svg', { role: 'img', 'aria-label': 'Isometric view of the warehouse: inbound dock, receiving, racks, staging and outbound dock' });
+  const g = el('g', {}, svg);
+  items.forEach(it => it.draw(g));
+  // zone names painted on the floor, along the front edge
+  [['INBOUND', -2.2], ['RECEIVING', 8.4], ['STORAGE', 16.4], ['STAGING', 28.4], ['OUTBOUND', 36]].forEach(([t, x]) => {
+    const [tx, ty] = P(x, 25.2, 0);
+    const txt = el('text', { transform: `matrix(${CX / S},${CY / S},${-CX / S},${CY / S},${tx},${ty})`, 'font-size': 13, 'font-weight': 700, 'letter-spacing': 2, fill: '#b3bccd' }, g);
+    txt.textContent = t;
+  });
+  const art = document.createElement('div'); art.className = 'art'; art.append(svg);
+  host.querySelector('.scene-title').after(art);
+  const bb = g.getBBox(), pad = 8, top = 64;
+  const vb = [bb.x - pad, bb.y - top, bb.width + pad * 2, bb.height + pad + top];
+  svg.setAttribute('viewBox', vb.join(' '));
+  // pins
+  ZONES.forEach(z => {
+    const [px, py] = P(...z.at);
+    const pin = document.createElement('div'); pin.className = 'pin'; pin.dataset.zone = z.id;
+    pin.style.left = ((px - vb[0]) / vb[2] * 100) + '%';
+    pin.style.top = ((py - vb[1]) / vb[3] * 100) + '%';
+    pin.innerHTML = `<span>${z.id}</span><i></i>`;
+    art.append(pin);
+  });
+}
+
+function renderZones() {
+  const host = document.getElementById('zones');
+  ZONES.forEach(z => {
+    const a = document.createElement('article'); a.className = 'zone'; a.dataset.zone = z.id; a.tabIndex = 0;
+    const sum = z.parts.reduce((s, p) => s + p.v, 0);
+    a.innerHTML = `<span class="n">${z.id}</span><div class="zhead"><span class="t"></span><span class="total"><b>${fmt(z.total)}</b>${z.unit}</span></div><div class="zbody"><div class="thin"></div><div class="chips"></div></div>`;
+    a.querySelector('.t').textContent = z.title;
+    const thin = a.querySelector('.thin'), chips = a.querySelector('.chips');
+    z.parts.forEach(p => {
+      const i = document.createElement('i'); i.style.flex = p.v; i.style.background = cv(p.c); i.title = `${p.name}: ${fmt(p.v)}`; thin.append(i);
+      const s = document.createElement('span');
+      if (p.icon) s.insertAdjacentHTML('beforeend', ICONS[p.icon]); else { const sw = document.createElement('i'); sw.className = 'sw'; sw.style.background = cv(p.c); s.append(sw); }
+      s.append(document.createTextNode(p.name + ' '));
+      const b = document.createElement('b'); b.textContent = fmt(p.v); s.append(b);
+      chips.append(s);
+    });
+    const on = v => document.querySelectorAll(`[data-zone="${z.id}"]`).forEach(n => n.classList.toggle('on', v));
+    a.addEventListener('pointerenter', () => on(true)); a.addEventListener('pointerleave', () => on(false));
+    a.addEventListener('focus', () => on(true)); a.addEventListener('blur', () => on(false));
+    host.append(a);
+  });
+}
+
+function legend() {
+  const l = document.getElementById('legend');
+  [['Not received / planned load', null], ['IB OK', '--s2'], ['Planned', '--s3'], ['OB OK / loaded', '--s4'], ['Short', '--critical'], ['Over', '--warning']].forEach(([n, c]) => {
+    const s = document.createElement('span');
+    const k = document.createElement('i'); if (c) { k.className = 'sw'; k.style.background = cv(c); } else k.className = 'ghost';
+    s.append(k, document.createTextNode(n)); l.append(s);
+  });
+  const note = document.createElement('span'); note.textContent = '· Illustration is schematic; the numbers are the data.'; l.append(note);
+}
+
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+  b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true');
+}));
+renderZones(); renderScene(); legend();
+</script>
+</body>
+</html>

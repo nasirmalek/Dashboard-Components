@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard v2 · 1 Analytics</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --page: #f5f6f9; --surface: #ffffff;
+    --ink: #161b26; --ink-2: #5b6475; --ink-3: #8a92a3;
+    --line: #e7e9ef; --grid: #eef0f4; --axis: #c9ced8; --spark: #b9c0cd;
+    /* lifecycle ramp: light = just started, dark = finished (validated --ordinal) */
+    --s1: #a3b3f2; --s2: #6c84e4; --s3: #3454d1; --s4: #1c2c8c;
+    /* status (always paired with icon + label) */
+    --critical: #dc3c3d; --warning: #fbb315;
+    --crit-text: #b42318; --warn-text: #8a5a00; --good-text: #0f7a2b;
+    /* per-user cards: IB OK blue / OB OK green from palletStages.js, dark = most updates */
+    --ib-tint: #e6f0fb; --ib-line: #d2e3f6; --ib-ink: #1d5a99;
+    --ob-tint: #e2f2ec; --ob-line: #cbe6db; --ob-ink: #0b5a45;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: Inter, system-ui, sans-serif; background: var(--page); color: var(--ink); font-size: 14px; -webkit-font-smoothing: antialiased; }
+  .tnum { font-variant-numeric: tabular-nums; }
+  .page { max-width: 1360px; margin: 0 auto; padding: 28px 32px 56px; }
+
+  .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+  h1 { font-size: 24px; font-weight: 600; letter-spacing: -0.015em; }
+  .sub { color: var(--ink-2); font-size: 13px; margin-top: 4px; }
+  .sample { font-size: 12px; font-weight: 500; color: var(--ink-2); border: 1px dashed var(--axis); padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+
+  /* filters: date range + selects */
+  .filters { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0; align-items: stretch; }
+  .daterange { display: flex; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 0 6px 0 12px; gap: 4px; min-height: 48px; }
+  .daterange:focus-within { border-color: var(--s2); box-shadow: 0 0 0 3px rgba(108,132,228,.18); }
+  .daterange > svg { color: var(--ink-3); flex: none; margin-right: 4px; }
+  .field { display: flex; flex-direction: column; padding: 5px 8px; border-radius: 7px; }
+  .field:hover { background: var(--page); }
+  .field span { font-size: 11px; color: var(--ink-3); font-weight: 500; }
+  .field input { font: inherit; font-size: 13px; font-weight: 600; color: var(--ink); border: 0; background: none; padding: 0; outline: none; font-variant-numeric: tabular-nums; }
+  .daterange .to { color: var(--ink-3); padding: 0 2px; }
+  .select { font: inherit; font-size: 13px; color: var(--ink); background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235b6475' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center; border: 1px solid var(--line); border-radius: 10px; padding: 0 32px 0 12px; min-height: 48px; appearance: none; }
+  .range-note { align-self: center; font-size: 12px; color: var(--ink-3); }
+
+  /* KPI tiles */
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 16px; }
+  .tile { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px 14px; min-width: 0; }
+  .tile .lbl { font-size: 13px; color: var(--ink-2); font-weight: 500; display: flex; align-items: center; gap: 7px; }
+  .tile .val { font-size: 32px; font-weight: 600; letter-spacing: -0.02em; margin-top: 6px; line-height: 1.1; }
+  .tile .delta { font-size: 12px; color: var(--ink-2); margin-top: 6px; }
+  .up-good { color: var(--good-text); font-weight: 600; }
+  .up-bad { color: var(--crit-text); font-weight: 600; }
+  .spark { height: 42px; margin-top: 10px; }
+  .spark svg { display: block; overflow: visible; }
+
+  /* cards */
+  .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px 22px; min-width: 0; }
+  .span6 { grid-column: span 6; } .span12 { grid-column: span 12; }
+  .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 18px; }
+  .card-head h2 { font-size: 15px; font-weight: 600; }
+  .card-head p { font-size: 13px; color: var(--ink-2); margin-top: 3px; }
+  .tbtn { font: inherit; font-size: 12px; font-weight: 500; color: var(--ink-2); background: none; border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; cursor: pointer; white-space: nowrap; }
+  .tbtn:hover { background: var(--page); }
+  .card .tbl { display: none; }
+  .card.show-table .viz { display: none; }
+  .card.show-table .tbl { display: block; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { font-weight: 500; color: var(--ink-3); }
+  th, td { text-align: left; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
+  .h3 { font-size: 13px; font-weight: 600; color: var(--ink); margin: 26px 0 4px; display: flex; justify-content: space-between; }
+  .h3 span { font-weight: 400; color: var(--ink-3); }
+
+  /* tall segmented bar */
+  .segbar { display: flex; gap: 2px; height: 28px; }
+  .segbar div { border-radius: 4px; display: flex; align-items: center; padding-left: 8px; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: visible; outline-offset: 2px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 14px; font-size: 13px; color: var(--ink-2); }
+  .legend span { display: inline-flex; align-items: center; gap: 8px; }
+  .legend b { color: var(--ink); font-weight: 600; }
+  .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex: none; }
+  .icon { width: 14px; height: 14px; flex: none; }
+
+  /* section label */
+  .section { grid-column: span 12; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 14px 2px -4px; }
+  .section h2 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-2); }
+  .section p { font-size: 12px; color: var(--ink-3); }
+
+  /* per-user donut cards (reference style) */
+  .ucard { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .uhead { padding: 16px 22px; border-bottom: 1px solid; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .uhead h2 { font-size: 16px; font-weight: 600; }
+  .uhead p { font-size: 12px; margin-top: 2px; }
+  .uhead .pill { font-size: 12px; font-weight: 600; border-radius: 999px; padding: 4px 10px; background: rgba(255,255,255,.7); white-space: nowrap; }
+  .ib .uhead { background: var(--ib-tint); border-color: var(--ib-line); }
+  .ib .uhead p, .ib .uhead .pill { color: var(--ib-ink); }
+  .ob .uhead { background: var(--ob-tint); border-color: var(--ob-line); }
+  .ob .uhead p, .ob .uhead .pill { color: var(--ob-ink); }
+  .ubody { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 26px; align-items: center; padding: 22px; flex: 1; }
+  .ulwrap { min-width: 0; align-self: center; }
+  .donut { position: relative; width: 236px; height: 236px; }
+  .donut svg { display: block; transform: rotate(-90deg); }
+  .donut .seg { transition: stroke-width .15s, opacity .15s; cursor: default; }
+  .donut.hovering .seg { opacity: .35; }
+  .donut.hovering .seg.on { opacity: 1; stroke-width: 34; }
+  .donut .c { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; padding: 0 44px; }
+  .donut .c span { font-size: 13px; color: var(--ink-2); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .donut .c b { font-size: 34px; font-weight: 600; letter-spacing: -0.02em; display: block; line-height: 1.15; }
+  .ulist { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 2px; align-self: start; }
+  .ucard:not(.expanded) .ulist li.extra { display: none; }
+  .more { font: inherit; font-size: 12px; font-weight: 600; background: none; border: 0; padding: 8px; margin-top: 2px; cursor: pointer; text-align: left; border-radius: 8px; }
+  .ib .more { color: var(--ib-ink); } .ob .more { color: var(--ob-ink); }
+  .more:hover { background: var(--page); }
+  .ulist li { display: grid; grid-template-columns: 22px minmax(0, 1fr) 48px; align-items: center; gap: 0 10px; padding: 7px 8px; border-radius: 8px; cursor: default; }
+  .ulist li:hover, .ulist li.on { background: var(--page); }
+  .ulist .rank { font-size: 11px; color: var(--ink-3); font-variant-numeric: tabular-nums; text-align: right; }
+  .ulist .nm { font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .ulist .nm em { font-style: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ulist .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .ulist .bar { grid-column: 2; height: 4px; border-radius: 2px; background: var(--grid); margin-top: 6px; overflow: hidden; }
+  .ulist .bar i { display: block; height: 100%; border-radius: 2px; }
+  .ulist .n { grid-column: 3; grid-row: 1 / span 2; text-align: right; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .ufoot { border-top: 1px solid var(--line); padding: 11px 22px; font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-2); text-align: center; background: #fafbfc; }
+
+  /* freight assigned to drivers */
+  .dcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr)); gap: 14px; align-items: start; margin-top: 18px; }
+  .dcard { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+  .dcard.none { border-color: #f2d9a6; }
+  .dhead { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  .dcard.none .dhead { background: #fffaf0; border-color: #f6e3bd; }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; background: #eef1fd; color: var(--s3); font-size: 12px; font-weight: 700; display: grid; place-items: center; flex: none; }
+  .dcard.none .avatar { background: #fff3dc; color: var(--warn-text); }
+  .avatar svg { width: 18px; height: 18px; }
+  .dname { font-size: 15px; font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dcard.none .dname { color: var(--warn-text); }
+  .dname small { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 12px; font-weight: 400; color: var(--ink-2); margin-top: 2px; }
+  .dname small span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .sdot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+  .dcount { font-size: 12px; font-weight: 600; color: var(--ink-2); background: var(--page); border-radius: 999px; padding: 4px 10px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .flist { list-style: none; padding: 2px 16px; margin: 0; }
+  .fr { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; column-gap: 12px; position: relative; padding: 12px 0; }
+  .fr + .fr { border-top: 1px dashed var(--grid); }
+  .fr.line::before { content: ''; position: absolute; left: 12.25px; top: 42px; bottom: -12px; width: 1.5px; background: var(--axis); }
+  .fnum { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--ink); display: grid; place-items: center; font-size: 12px; font-weight: 600; background: var(--surface); grid-row: span 3; align-self: start; position: relative; z-index: 1; }
+  .fid { font-size: 14px; font-weight: 600; line-height: 20px; padding-top: 3px; min-width: 0; font-variant-numeric: tabular-nums; }
+  .fid span { font-size: 12px; font-weight: 500; color: var(--ink-3); margin-right: 6px; }
+  .fstat { align-self: start; margin-top: 2px; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; white-space: nowrap; }
+  .fstat i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .fstat.live i { animation: pulse 1.6s infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(52,84,209,.5); } 70%, 100% { box-shadow: 0 0 0 6px rgba(52,84,209,0); } }
+  @media (prefers-reduced-motion: reduce) { .fstat.live i { animation: none; } }
+  .fline { grid-column: 2 / 4; display: flex; align-items: flex-start; gap: 7px; font-size: 13px; margin-top: 5px; }
+  .fline svg { width: 14px; height: 14px; flex: none; margin-top: 2px; color: var(--ink-3); }
+  .fline.store { color: var(--ink); font-weight: 500; }
+  .fline.addr { color: var(--ink-2); }
+  .dfoot { border-top: 1px solid var(--line); padding: 9px 16px; background: #fafbfc; }
+  .dfoot button { font: inherit; font-size: 12px; font-weight: 600; color: var(--s3); background: none; border: 0; cursor: pointer; padding: 0; white-space: nowrap; }
+  .dcard:not(.open) .fr.extra { display: none; }
+  .dcard:not(.open) .fr.lastvis::before { display: none; }
+  .empty { grid-column: 1 / -1; text-align: center; color: var(--ink-3); padding: 28px; border: 1px dashed var(--line); border-radius: 12px; font-size: 13px; }
+
+  /* tooltip */
+  .tip { position: fixed; pointer-events: none; background: #161b26; color: #fff; border-radius: 8px; padding: 8px 11px; font-size: 12px; box-shadow: 0 8px 24px rgba(16,24,40,.2); opacity: 0; transition: opacity .1s; z-index: 10; max-width: 280px; }
+  .tip .h { color: #aab2c3; font-size: 11px; margin-bottom: 4px; }
+  .tip .row { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .tip .k { width: 12px; height: 2px; border-radius: 1px; }
+  .tip b { font-size: 14px; font-weight: 600; }
+  .tip .l { color: #c3c9d6; }
+  .tip .note { color: #c3c9d6; margin-top: 5px; white-space: pre-line; line-height: 1.5; }
+
+  @media (max-width: 1180px) {
+    .ubody { grid-template-columns: 1fr; justify-items: center; }
+    .ulist { width: 100%; }
+  }
+  @media (max-width: 1100px) {
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .span6 { grid-column: span 12; }
+    .ubody { grid-template-columns: 236px minmax(0, 1fr); justify-items: stretch; }
+  }
+  @media (max-width: 640px) {
+    .page { padding: 20px 16px 40px; }
+    .top { flex-direction: column-reverse; gap: 10px; }
+    .kpis { gap: 10px; }
+    .tile { padding: 14px; }
+    .tile .val { font-size: 26px; }
+    .daterange { width: 100%; }
+    .select { flex: 1; }
+    .ubody { grid-template-columns: 1fr; justify-items: center; padding: 18px; }
+    .section { flex-direction: column; gap: 3px; }
+    .dhead, .flist { padding-left: 14px; padding-right: 14px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top">
+    <div>
+      <h1>Operations</h1>
+      <p class="sub">All warehouses · updated 2 min ago</p>
+    </div>
+    <span class="sample">Preview · sample data</span>
+  </div>
+
+  <div class="filters">
+    <div class="daterange" role="group" aria-label="Date range">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>
+      <label class="field"><span>Start date</span><input type="date" id="start" value="2026-12-05" min="2026-12-05" max="2026-12-18"></label>
+      <span class="to" aria-hidden="true">→</span>
+      <label class="field"><span>End date</span><input type="date" id="end" value="2026-12-18" min="2026-12-05" max="2026-12-18"></label>
+    </div>
+    <select class="select" aria-label="Warehouse"><option>All warehouses</option></select>
+    <select class="select" aria-label="Client"><option>All clients</option></select>
+    <span class="range-note" id="range-note"></span>
+  </div>
+
+  <section class="kpis" aria-label="Key figures">
+    <div class="tile">
+      <div class="lbl">Total MBOL</div>
+      <div class="val">248</div>
+      <div class="delta"><span class="up-good">+14</span> vs previous period</div>
+      <div class="spark" data-key="mbol" data-label="MBOLs"></div>
+    </div>
+    <div class="tile">
+      <div class="lbl">Pallets</div>
+      <div class="val">4,988</div>
+      <div class="delta"><span class="up-good">+6.2%</span> vs previous period</div>
+      <div class="spark" data-key="pallets" data-label="Pallets"></div>
+    </div>
+    <div class="tile">
+      <div class="lbl">Freight</div>
+      <div class="val">67</div>
+      <div class="delta"><b style="color:var(--ink)">9</b> loading on the dock now</div>
+      <div class="spark" data-key="freight" data-label="Loads"></div>
+    </div>
+    <div class="tile">
+      <div class="lbl">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z" fill="#dc3c3d"/><path d="M12 10v5M12 18h.01" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
+        Open exceptions
+      </div>
+      <div class="val">57</div>
+      <div class="delta"><span class="up-bad">+5</span> vs previous period</div>
+      <div class="spark" data-key="exceptions" data-label="Exceptions" data-accent="--critical"></div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <!-- MBOL -->
+    <section class="card span6" id="mbol-card">
+      <div class="card-head">
+        <div><h2>MBOL status</h2><p>248 MBOLs in range</p></div>
+        <button class="tbtn" data-toggle>Table view</button>
+      </div>
+      <div class="viz">
+        <div class="segbar" id="mbol-seg" role="img" aria-label="MBOL status split"></div>
+        <div class="legend" id="mbol-legend"></div>
+        <div class="h3">Closed per day <span class="range-label"></span></div>
+        <div id="mbol-cols"></div>
+      </div>
+      <div class="tbl" id="mbol-tbl"></div>
+    </section>
+
+    <!-- Freight: same design as MBOL -->
+    <section class="card span6" id="freight-card">
+      <div class="card-head">
+        <div><h2>Freight status</h2><p>67 loads in range</p></div>
+        <button class="tbtn" data-toggle>Table view</button>
+      </div>
+      <div class="viz">
+        <div class="segbar" id="freight-seg" role="img" aria-label="Freight status split"></div>
+        <div class="legend" id="freight-legend"></div>
+        <div class="h3">Loaded per day <span class="range-label"></span></div>
+        <div id="freight-cols"></div>
+      </div>
+      <div class="tbl" id="freight-tbl"></div>
+    </section>
+
+    <div class="section"><h2>Pallet updates by user</h2><p>How many times each user marked a pallet IB OK or OB OK</p></div>
+
+    <section class="card span6 ucard ib" id="ib-card">
+      <div class="uhead">
+        <div><h2>IB OK activity</h2><p>Pallets received and marked IB OK</p></div>
+        <span class="pill" data-users></span>
+      </div>
+      <div class="ubody">
+        <div class="donut" role="img" aria-label="IB OK updates by user"></div>
+        <div class="ulwrap"><ul class="ulist" aria-label="IB OK updates by user"></ul></div>
+      </div>
+      <div class="ufoot" data-foot></div>
+    </section>
+
+    <section class="card span6 ucard ob" id="ob-card">
+      <div class="uhead">
+        <div><h2>OB OK activity</h2><p>Pallets shipped and marked OB OK</p></div>
+        <span class="pill" data-users></span>
+      </div>
+      <div class="ubody">
+        <div class="donut" role="img" aria-label="OB OK updates by user"></div>
+        <div class="ulwrap"><ul class="ulist" aria-label="OB OK updates by user"></ul></div>
+      </div>
+      <div class="ufoot" data-foot></div>
+    </section>
+
+    <div class="section"><h2>Freight by driver</h2><p>Every freight in the date range, grouped by the driver it is assigned to</p></div>
+
+    <section class="card span12" id="sched-card">
+      <div class="card-head" style="margin-bottom:0">
+        <div><h2>Freight assigned to drivers</h2><p id="sched-sub"></p></div>
+      </div>
+      <div class="dcards" id="dcards"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+const cs = getComputedStyle(document.documentElement);
+const cv = n => cs.getPropertyValue(n).trim();
+const fmt = n => n.toLocaleString('en-US');
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent && parent.append(e); return e; };
+const div = (cls, text) => { const d = document.createElement('div'); if (cls) d.className = cls; if (text != null) d.textContent = text; return d; };
+
+/* ---------- sample data: Dec 5 – Dec 18 ---------- */
+const DATES = Array.from({ length: 14 }, (_, i) => new Date(2026, 11, 5 + i));
+const short = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+const weekday = d => d.toLocaleDateString('en-US', { weekday: 'short' });
+const MBOL = [
+  { name: 'Pending', v: 42, c: '--s1', ink: '#161b26' },
+  { name: 'Receiving', v: 31, c: '--s2', ink: '#fff' },
+  { name: 'Closed', v: 163, c: '--s4', ink: '#fff' },
+  { name: 'Closed with exception', v: 12, c: '--critical', ink: '#fff' },
+];
+const FREIGHT = [
+  { name: 'Planned', v: 36, c: '--s1', ink: '#161b26' },
+  { name: 'Loading', v: 9, c: '--s3', ink: '#fff' },
+  { name: 'Loaded', v: 22, c: '--s4', ink: '#fff' },
+];
+const CLOSED_PER_DAY = [9, 12, 8, 14, 11, 13, 6, 10, 15, 12, 9, 14, 13, 17];
+const LOADED_PER_DAY = [1, 2, 0, 1, 3, 2, 1, 2, 1, 0, 2, 3, 2, 2];
+const TREND = {
+  mbol: [214, 219, 225, 222, 230, 228, 235, 238, 233, 241, 244, 248],
+  pallets: [4610, 4655, 4702, 4690, 4760, 4801, 4822, 4870, 4855, 4910, 4952, 4988],
+  freight: [52, 58, 61, 55, 63, 60, 66, 62, 64, 70, 65, 67],
+  exceptions: [41, 44, 47, 45, 50, 48, 52, 51, 53, 55, 52, 57],
+};
+const IB_USERS = [['Maria Chen', 212], ['Jordan Ellis', 188], ['Ravi Kapoor', 164], ['Sofia Marquez', 141], ['Liam Brooks', 126], ['Hannah Weiss', 118], ['Diego Romero', 97], ['Aisha Bello', 85], ['Owen Fitzgerald', 72], ['Mei Tanaka', 58], ['Caleb Turner', 41], ['Zoe Laurent', 19]];
+const OB_USERS = [['Ethan Cole', 264], ['Grace Kim', 231], ['Noah Fischer', 198], ['Isabel Duarte', 176], ['Lucas Grant', 150], ['Amara Osei', 121], ['Felix Novak', 96], ['Chloe Bennett', 74], ['Arjun Mehta', 52], ['Tessa Lindqvist', 30]];
+// dark = most updates; one hue per card (app colours: IB OK blue, OB OK green)
+const IB_SHADES = ['#1d5a99', '#3373bd', '#4f8fd8', '#7eaee5', '#aecbef'];
+const OB_SHADES = ['#0b5a45', '#147a5d', '#259a76', '#56b592', '#8fd0b5'];
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+// freight (deliveries) assigned to drivers; [planned, loading, loaded] per driver, null = not assigned
+const DRIVER_LOADS = [
+  ['Marcus Reed', [4, 2, 5]], ['Elena Ruiz', [5, 1, 4]], ['Tom Becker', [5, 2, 2]], ['Priya Nair', [4, 1, 3]],
+  ['Sam Okafor', [4, 1, 2]], ['Lena Hoffman', [3, 1, 2]], ['Victor Hale', [3, 1, 2]], ['Nora Quinn', [2, 0, 2]], [null, [6, 0, 0]],
+]; // 36 planned · 9 loading · 22 loaded = 67, same as the Freight status card
+const STREETS = ['Maple Grove Ln', 'Willow Bend Rd', 'Harbor Pointe Dr', 'Stonegate Blvd', 'Cedar Run Ct', 'Briar Hill Way', 'Oak Hollow Dr', 'Sycamore Ridge Ct', 'Meadowlark Ln', 'Foxtail Way', 'Juniper Park Dr', 'Copper Creek Rd'];
+const PLACES = [['Fishers', 'IN', '46038'], ['Westfield', 'IN', '46074'], ['Carmel', 'IN', '46032'], ['Noblesville', 'IN', '46060'], ['Indianapolis', 'IN', '46268'], ['Brentwood', 'TN', '37027'], ['Franklin', 'TN', '37064'], ['Mt. Juliet', 'TN', '37122']];
+const FREIGHTS = (() => {
+  const r = mulberry(4242), pick = a => a[Math.floor(r() * a.length)], out = [];
+  let did = 18040;
+  DRIVER_LOADS.forEach(([driver, [p, l, d]]) => {
+    const n = p + l + d;
+    // finished freight sits earlier in the range, planned freight later
+    const days = driver ? Array.from({ length: n }, () => Math.floor(r() * 14)).sort((a, b) => a - b) : [9, 10, 11, 12, 13, 13];
+    const statuses = [...Array(d).fill('Loaded'), ...Array(l).fill('Loading'), ...Array(p).fill('Planned')];
+    days.forEach((day, k) => {
+      const [city, st, zip] = pick(PLACES);
+      did += 3 + Math.floor(r() * 40);
+      out.push({
+        driver, day, status: statuses[k],
+        id: did + 'I',
+        store: 'Store #' + (1000 + Math.floor(r() * 900)),
+        address: `${100 + Math.floor(r() * 9800)} ${pick(STREETS)}, ${city}, ${st} ${zip}`,
+      });
+    });
+  });
+  return out;
+})();
+
+/* ---------- range ---------- */
+const state = { a: 0, b: 13 };
+const nDays = () => state.b - state.a + 1;
+const slice = arr => arr.slice(state.a, state.b + 1);
+const rangeText = () => `${short(DATES[state.a])} – ${short(DATES[state.b])}, 2026`;
+
+/* ---------- tooltip ---------- */
+const tip = document.createElement('div'); tip.className = 'tip'; tip.setAttribute('role', 'status'); document.body.append(tip);
+function fillTip(head, rowsIn, note) {
+  tip.replaceChildren();
+  if (head) tip.append(div('h', head));
+  rowsIn.forEach(r => {
+    const row = div('row');
+    const k = document.createElement('span'); k.className = 'k'; k.style.background = r.color;
+    const b = document.createElement('b'); b.textContent = r.value;
+    const l = document.createElement('span'); l.className = 'l'; l.textContent = r.label;
+    row.append(k, b, l); tip.append(row);
+  });
+  if (note) tip.append(div('note', note));
+}
+function placeTip(x, y) {
+  tip.style.opacity = 1;
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let left = x + 14, top = y - h - 12;
+  if (left + w > innerWidth - 8) left = x - w - 14;
+  if (top < 8) top = y + 18;
+  tip.style.left = left + 'px'; tip.style.top = top + 'px';
+}
+const hideTip = () => { tip.style.opacity = 0; };
+function bindTip(node, content) {
+  node.setAttribute('tabindex', '0');
+  node.addEventListener('pointermove', e => { const c = content(); fillTip(c.head, c.rows, c.note); placeTip(e.clientX, e.clientY); });
+  node.addEventListener('pointerleave', hideTip);
+  node.addEventListener('focus', () => { const c = content(); fillTip(c.head, c.rows, c.note); const r = node.getBoundingClientRect(); placeTip(r.left + r.width / 2, r.top); });
+  node.addEventListener('blur', hideTip);
+}
+
+/* ---------- sparkline ---------- */
+function sparkline(host) {
+  host.replaceChildren();
+  const data = TREND[host.dataset.key];
+  const accent = cv(host.dataset.accent || '--s3');
+  const W = host.clientWidth, H = host.clientHeight, p = 5, n = data.length - 1;
+  const min = Math.min(...data), max = Math.max(...data);
+  const x = i => p + i * (W - 2 * p) / n, y = v => H - p - (v - min) / (max - min || 1) * (H - 2 * p);
+  const svg = el('svg', { width: W, height: H }, host);
+  const d = data.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(v).toFixed(1)).join('');
+  el('path', { d: `${d}L${x(n)},${H}L${x(0)},${H}Z`, fill: accent, 'fill-opacity': .08 }, svg);
+  el('path', { d, fill: 'none', stroke: cv('--spark'), 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
+  el('path', { d: `M${x(n - 1)},${y(data[n - 1])}L${x(n)},${y(data[n])}`, fill: 'none', stroke: accent, 'stroke-width': 2, 'stroke-linecap': 'round' }, svg);
+  const cross = el('line', { y1: 0, y2: H, stroke: cv('--axis'), 'stroke-width': 1, opacity: 0 }, svg);
+  el('circle', { cx: x(n), cy: y(data[n]), r: 4, fill: accent, stroke: '#fff', 'stroke-width': 2 }, svg);
+  const dot = el('circle', { r: 4, fill: accent, stroke: '#fff', 'stroke-width': 2, opacity: 0 }, svg);
+  const hit = el('rect', { x: 0, y: 0, width: W, height: H, fill: 'transparent' }, svg);
+  hit.addEventListener('pointermove', e => {
+    const r = svg.getBoundingClientRect();
+    const i = Math.max(0, Math.min(n, Math.round((e.clientX - r.left - p) / ((W - 2 * p) / n))));
+    cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('opacity', 1);
+    dot.setAttribute('cx', x(i)); dot.setAttribute('cy', y(data[i])); dot.setAttribute('opacity', 1);
+    fillTip(short(new Date(2026, 11, 7 + i)), [{ color: accent, value: fmt(data[i]), label: host.dataset.label }]);
+    placeTip(r.left + x(i), r.top + y(data[i]));
+  });
+  hit.addEventListener('pointerleave', () => { cross.setAttribute('opacity', 0); dot.setAttribute('opacity', 0); hideTip(); });
+}
+
+/* ---------- column chart ---------- */
+function columns(host, data, labels, color, o) {
+  host.replaceChildren();
+  const W = host.clientWidth, H = 196, top = 12, bottom = 26, left = 26, right = 74;
+  const ph = H - top - bottom, pw = W - left - right, max = o.max, base = top + ph;
+  const svg = el('svg', { width: W, height: H, role: 'img', 'aria-label': o.label }, host);
+  o.ticks.forEach(t => {
+    const y = base - t / max * ph;
+    el('line', { x1: left, x2: left + pw, y1: y, y2: y, stroke: t ? cv('--grid') : cv('--axis'), 'stroke-width': 1 }, svg);
+    const tx = el('text', { x: left - 8, y: y + 4, 'text-anchor': 'end', 'font-size': 11, fill: cv('--ink-3'), class: 'tnum' }, svg); tx.textContent = t;
+  });
+  const band = pw / data.length, bw = Math.min(24, band * 0.62), bars = [];
+  const every = band < 30 ? 3 : band < 40 ? 2 : 1;
+  data.forEach((v, i) => {
+    const h = v / max * ph, x = left + i * band + (band - bw) / 2, y = base - h, r = Math.min(4, h);
+    bars.push(h ? el('path', { d: `M${x},${base}V${y + r}Q${x},${y} ${x + r},${y}H${x + bw - r}Q${x + bw},${y} ${x + bw},${y + r}V${base}Z`, fill: color }, svg) : null);
+    if ((data.length - 1 - i) % every === 0) {
+      const t = el('text', { x: left + i * band + band / 2, y: H - 6, 'text-anchor': 'middle', 'font-size': 11, fill: cv('--ink-3') }, svg);
+      t.textContent = labels[i];
+    }
+  });
+  const avg = data.reduce((a, b) => a + b, 0) / data.length, ay = base - avg / max * ph;
+  el('line', { x1: left, x2: left + pw, y1: ay, y2: ay, stroke: cv('--ink-2'), 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }, svg);
+  const at = el('text', { x: left + pw + 8, y: ay + 4, 'font-size': 12, fill: cv('--ink-2') }, svg);
+  at.textContent = `Avg ${avg.toFixed(1)}`;
+  data.forEach((v, i) => {
+    const hit = el('rect', { x: left + i * band, y: top, width: band, height: ph, fill: 'transparent' }, svg);
+    if (bars[i]) { hit.addEventListener('pointerenter', () => bars[i].setAttribute('fill-opacity', .78)); hit.addEventListener('pointerleave', () => bars[i].setAttribute('fill-opacity', 1)); }
+    bindTip(hit, () => ({ head: o.full[i], rows: [{ color, value: v, label: o.unit }, { color: cv('--ink-2'), value: avg.toFixed(1), label: 'average in range' }] }));
+  });
+}
+
+/* ---------- tall segmented bar + legend (MBOL and Freight share it) ---------- */
+function segbar(hostId, legendId, parts, unit) {
+  const host = document.getElementById(hostId), legend = document.getElementById(legendId);
+  host.replaceChildren(); legend.replaceChildren();
+  const total = parts.reduce((a, b) => a + b.v, 0);
+  parts.forEach(m => {
+    const pct = Math.round(m.v / total * 100);
+    const b = document.createElement('div');
+    b.style.flex = m.v; b.style.background = cv(m.c); b.style.color = m.ink;
+    b.textContent = pct + '%';
+    host.append(b);
+    bindTip(b, () => ({ head: m.name, rows: [{ color: cv(m.c), value: fmt(m.v), label: `${unit} · ${pct}%` }] }));
+    const l = document.createElement('span');
+    if (m.c === '--critical') l.insertAdjacentHTML('beforeend', '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z" fill="#dc3c3d"/></svg>');
+    else { const sw = document.createElement('i'); sw.className = 'sw'; sw.style.background = cv(m.c); l.append(sw); }
+    const v = document.createElement('b'); v.textContent = fmt(m.v);
+    l.append(document.createTextNode(m.name + ' '), v); legend.append(l);
+  });
+  requestAnimationFrame(() => host.querySelectorAll('div').forEach(b => { if (b.scrollWidth > b.clientWidth) b.textContent = ''; }));
+}
+
+/* ---------- per-user donut card ---------- */
+function userCard(cardId, users, shades, verb) {
+  const card = document.getElementById(cardId);
+  const donut = card.querySelector('.donut'), list = card.querySelector('.ulist');
+  donut.replaceChildren(); list.replaceChildren();
+  card.querySelector('.more')?.remove();
+  const scale = nDays() / 14;
+  const data = users.map(([name, v]) => ({ name, v: Math.round(v * scale) })).filter(u => u.v > 0).sort((a, b) => b.v - a.v);
+  const total = data.reduce((a, b) => a + b.v, 0), max = data[0] ? data[0].v : 1, TOP = 7;
+  data.forEach((u, i) => { u.color = shades[Math.min(shades.length - 1, Math.floor(i / Math.ceil(data.length / shades.length)))]; });
+
+  const S = 236, sw = 28, r = (S - 36) / 2, C = 2 * Math.PI * r, gap = 2.5;
+  const svg = el('svg', { width: S, height: S }, donut);
+  let off = 0;
+  const segs = data.map(u => {
+    const len = u.v / total * C;
+    const s = el('circle', { class: 'seg', cx: S / 2, cy: S / 2, r, fill: 'none', stroke: u.color, 'stroke-width': sw,
+      'stroke-dasharray': `${Math.max(len - gap, 0.5)} ${C}`, 'stroke-dashoffset': -off }, svg);
+    off += len; return s;
+  });
+  const c = div('c'); const lab = document.createElement('span'); const num = document.createElement('b');
+  const reset = () => { lab.textContent = 'Total'; num.textContent = fmt(total); };
+  reset(); c.append(lab, num); donut.append(c);
+
+  const rowsEl = data.map((u, i) => {
+    const li = document.createElement('li'); li.tabIndex = 0;
+    const rank = div('rank', i + 1);
+    const nm = div('nm'); const dot = document.createElement('i'); dot.className = 'dot'; dot.style.background = u.color;
+    const em = document.createElement('em'); em.textContent = u.name; nm.append(dot, em);
+    const n = div('n', fmt(u.v));
+    const bar = div('bar'); const bi = document.createElement('i'); bi.style.width = (u.v / max * 100) + '%'; bi.style.background = u.color; bar.append(bi);
+    li.append(rank, nm, n, bar); list.append(li);
+    if (i >= TOP) li.classList.add('extra');
+    return li;
+  });
+  const focus = i => {
+    donut.classList.toggle('hovering', i != null);
+    segs.forEach((s, k) => s.classList.toggle('on', k === i));
+    rowsEl.forEach((r2, k) => r2.classList.toggle('on', k === i));
+    if (i == null) reset(); else { lab.textContent = data[i].name; num.textContent = fmt(data[i].v); if (i >= TOP) card.classList.add('expanded'); }
+  };
+  segs.forEach((s, i) => {
+    s.addEventListener('pointerenter', () => focus(i)); s.addEventListener('pointerleave', () => { focus(null); hideTip(); });
+    s.addEventListener('pointermove', e => { fillTip(data[i].name, [{ color: data[i].color, value: fmt(data[i].v), label: `${verb} · ${(data[i].v / total * 100).toFixed(1)}%` }]); placeTip(e.clientX, e.clientY); });
+  });
+  rowsEl.forEach((li, i) => {
+    li.addEventListener('pointerenter', () => focus(i)); li.addEventListener('pointerleave', () => focus(null));
+    li.addEventListener('focus', () => focus(i)); li.addEventListener('blur', () => focus(null));
+  });
+  if (data.length > TOP) {
+    const btn = document.createElement('button'); btn.className = 'more';
+    const label = () => card.classList.contains('expanded') ? 'Show top 7 only' : `Show all ${data.length} users`;
+    btn.textContent = label();
+    btn.addEventListener('click', () => { card.classList.toggle('expanded'); btn.textContent = label(); });
+    list.after(btn);
+  }
+  card.querySelector('[data-users]').textContent = `${data.length} users`;
+  card.querySelector('[data-foot]').textContent = `Total: ${fmt(total)} ${verb} · ${rangeText()}`;
+}
+
+/* ---------- freight assigned to drivers ---------- */
+const ICON = {
+  person: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>',
+  store: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h16l-1.5-5h-13zM5 9v11h14V9M10 20v-6h4v6"/></svg>',
+  pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+};
+const FSTATUS = { Planned: '--s1', Loading: '--s3', Loaded: '--s4' };
+const FORDER = { Loading: 0, Planned: 1, Loaded: 2 }; // on the dock now, then next up, then done
+const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const line = (cls, icon, text) => { const d = mk('div', 'fline ' + cls); d.innerHTML = ICON[icon]; d.append(mk('span', null, text)); return d; };
+
+function driverCard(driver, list) {
+  const TOP = 4, card = mk('article', 'dcard' + (driver ? '' : ' none'));
+  const head = mk('div', 'dhead');
+  const av = mk('div', 'avatar');
+  if (driver) av.textContent = driver.split(' ').map(w => w[0]).join(''); else av.innerHTML = ICON.person;
+  const name = mk('div', 'dname', driver || 'Not assigned');
+  const sum = mk('small');
+  if (!driver) sum.textContent = 'Waiting for a driver';
+  else ['Loading', 'Planned', 'Loaded'].forEach(st => {
+    const n = list.filter(f => f.status === st).length; if (!n) return;
+    const d = mk('i', 'sdot'); d.style.background = cv(FSTATUS[st]);
+    const part = mk('span'); part.append(d, `${n} ${st.toLowerCase()}`); sum.append(part);
+  });
+  name.append(sum);
+  head.append(av, name, mk('span', 'dcount', `${list.length} ${list.length === 1 ? 'freight' : 'freights'}`));
+
+  const ol = mk('ol', 'flist');
+  list.forEach((f, k) => {
+    const li = mk('li', 'fr');
+    if (k < list.length - 1) li.classList.add('line');
+    if (k >= TOP) li.classList.add('extra');
+    if (k === TOP - 1 && list.length > TOP) li.classList.add('lastvis');
+    const id = mk('div', 'fid'); id.append(mk('span', null, 'Delivery ID'), f.id);
+    const st = mk('span', 'fstat' + (f.status === 'Loading' ? ' live' : ''));
+    const dot = mk('i'); dot.style.background = cv(FSTATUS[f.status]); st.append(dot, f.status);
+    li.append(mk('span', 'fnum', k + 1), id, st, line('store', 'store', f.store), line('addr', 'pin', f.address));
+    ol.append(li);
+  });
+  card.append(head, ol);
+
+  if (list.length > TOP) {
+    const foot = mk('div', 'dfoot'), more = mk('button');
+    const label = () => card.classList.contains('open') ? 'Show fewer' : `Show ${list.length - TOP} more`;
+    more.textContent = label();
+    more.addEventListener('click', () => { card.classList.toggle('open'); more.textContent = label(); });
+    foot.append(more); card.append(foot);
+  }
+  return card;
+}
+
+function renderSchedule() {
+  const inRange = FREIGHTS.filter(f => f.day >= state.a && f.day <= state.b);
+  const groups = new Map(DRIVER_LOADS.map(([d]) => [d, []]));
+  inRange.forEach(f => groups.get(f.driver).push(f));
+  const cards = [...groups].filter(([, l]) => l.length)
+    .sort((a, b) => a[0] === null ? -1 : b[0] === null ? 1 : b[1].length - a[1].length);
+  const drivers = cards.filter(([d]) => d).length, none = groups.get(null).length;
+  document.getElementById('sched-sub').textContent =
+    `${inRange.length} freights · ${drivers} drivers` + (none ? ` · ${none} not assigned` : '') + ` · ${rangeText()}`;
+  const host = document.getElementById('dcards'); host.replaceChildren();
+  if (!cards.length) host.append(mk('div', 'empty', 'No freight in this date range.'));
+  cards.forEach(([d, l]) => host.append(driverCard(d, l.sort((x, y) => FORDER[x.status] - FORDER[y.status] || x.day - y.day))));
+}
+
+/* ---------- table views ---------- */
+function table(id, head, rowsIn) {
+  const host = document.getElementById(id); host.replaceChildren();
+  const t = document.createElement('table');
+  t.innerHTML = '<thead><tr></tr></thead><tbody></tbody>';
+  head.forEach((h, i) => { const th = document.createElement('th'); th.textContent = h; if (i) th.className = 'r'; t.tHead.rows[0].append(th); });
+  rowsIn.forEach(r => { const tr = t.tBodies[0].insertRow(); r.forEach((c, i) => { const td = tr.insertCell(); td.textContent = c; if (i) td.className = 'r'; }); });
+  host.append(t);
+}
+function tables() {
+  table('mbol-tbl', ['Status', 'MBOLs', 'Share'], MBOL.map(m => [m.name, fmt(m.v), Math.round(m.v / 248 * 100) + '%']));
+  table('freight-tbl', ['Status', 'Loads', 'Share'], FREIGHT.map(m => [m.name, m.v, Math.round(m.v / 67 * 100) + '%']));
+}
+document.querySelectorAll('[data-toggle]').forEach(b => b.addEventListener('click', () => {
+  const on = b.closest('.card').classList.toggle('show-table');
+  b.textContent = on ? 'Chart view' : 'Table view';
+}));
+
+/* ---------- date range ---------- */
+const startIn = document.getElementById('start'), endIn = document.getElementById('end');
+function readRange() {
+  const idx = v => Math.max(0, Math.min(13, Math.round((new Date(v + 'T00:00') - DATES[0]) / 864e5)));
+  let a = idx(startIn.value), b = idx(endIn.value);
+  if (a > b) { [a, b] = [b, a]; }
+  state.a = a; state.b = b;
+}
+[startIn, endIn].forEach(i => i.addEventListener('change', () => { readRange(); renderRange(); }));
+
+/* ---------- render ---------- */
+function renderRange() {
+  const labels = slice(DATES).map((d, i) => i === 0 || d.getDate() === 1 ? short(d) : String(d.getDate()));
+  const full = slice(DATES).map(d => `${weekday(d)} ${short(d)}`);
+  document.querySelectorAll('.range-label').forEach(s => s.textContent = rangeText());
+  document.getElementById('range-note').textContent = `${nDays()} days`;
+  columns(document.getElementById('mbol-cols'), slice(CLOSED_PER_DAY), labels, cv('--s3'), { max: 20, ticks: [0, 5, 10, 15, 20], unit: 'MBOLs closed', label: 'MBOLs closed per day', full });
+  columns(document.getElementById('freight-cols'), slice(LOADED_PER_DAY), labels, cv('--s4'), { max: 4, ticks: [0, 1, 2, 3, 4], unit: 'loads loaded', label: 'Freight loaded per day', full });
+  userCard('ib-card', IB_USERS, IB_SHADES, 'IB OK updates');
+  userCard('ob-card', OB_USERS, OB_SHADES, 'OB OK updates');
+  renderSchedule();
+}
+function drawResponsive() {
+  document.querySelectorAll('.spark').forEach(sparkline);
+  segbar('mbol-seg', 'mbol-legend', MBOL, 'MBOLs');
+  segbar('freight-seg', 'freight-legend', FREIGHT, 'loads');
+  renderRange();
+}
+tables(); drawResponsive();
+let rt, lastW = 0;
+new ResizeObserver(() => { const w = document.querySelector('.page').clientWidth; if (w === lastW) return; lastW = w; clearTimeout(rt); rt = setTimeout(drawResponsive, 60); }).observe(document.querySelector('.page'));
+</script>
+</body>
+</html>

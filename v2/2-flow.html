@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard v2 · 2 Flow</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --page: #f4f5f8; --surface: #ffffff;
+    --ink: #161b26; --ink-2: #5b6475; --ink-3: #8a92a3;
+    --line: #e7e9ef; --pass: #9aa3b5; --track: #e4e9fb;
+    --s1: #a3b3f2; --s2: #6c84e4; --s3: #3454d1; --s4: #1c2c8c;
+    --critical: #dc3c3d; --warning: #fbb315; --crit-text: #b42318;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: Inter, system-ui, sans-serif; background: var(--page); color: var(--ink); font-size: 14px; -webkit-font-smoothing: antialiased; }
+  .page { max-width: 1360px; margin: 0 auto; padding: 28px 32px 56px; }
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  .crumbs { font-size: 13px; color: var(--ink-3); }
+  h1 { font-size: 24px; font-weight: 600; letter-spacing: -0.015em; margin-top: 2px; }
+  .controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .seg { display: flex; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+  .seg { max-width: 100%; overflow-x: auto; }
+  .seg button { white-space: nowrap; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 500; color: var(--ink-2); padding: 6px 12px; border-radius: 7px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--s3); color: #fff; }
+  .sample { font-size: 12px; font-weight: 500; color: var(--ink-2); border: 1px dashed #c9ced8; padding: 4px 10px; border-radius: 999px; }
+
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 24px; min-width: 0; }
+  .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .card h2 { font-size: 15px; font-weight: 600; }
+  .card .meta { font-size: 13px; color: var(--ink-2); margin-top: 3px; }
+  .tbtn { font: inherit; font-size: 12px; font-weight: 500; color: var(--ink-2); background: none; border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; cursor: pointer; white-space: nowrap; }
+  .tbtn:hover { background: var(--page); }
+  .card .tbl { display: none; }
+  .card.show-table .viz { display: none; }
+  .card.show-table .tbl { display: block; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 16px; }
+  th { font-weight: 500; color: var(--ink-3); }
+  th, td { text-align: left; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* hero */
+  .hero { margin-bottom: 16px; padding: 24px 28px 20px; }
+  .heads { display: grid; grid-template-columns: auto 1fr; gap: 40px; align-items: end; margin-top: 18px; }
+  .hero-fig { font-size: 52px; font-weight: 600; letter-spacing: -0.03em; line-height: 1; }
+  .hero-fig small { display: block; font-size: 13px; font-weight: 500; color: var(--ink-2); letter-spacing: 0; margin-top: 8px; }
+  .ratios { display: flex; gap: 0; justify-content: flex-end; }
+  .ratio { padding: 0 24px; border-left: 1px solid var(--line); }
+  .ratio:last-child { padding-right: 0; }
+  .ratio .v { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
+  .ratio .k { font-size: 12px; color: var(--ink-2); margin-top: 2px; }
+  .sankey-wrap { margin-top: 26px; overflow-x: auto; }
+  .sankey-wrap svg { display: block; }
+  .sankey-note { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-2); }
+  .sankey-note span { display: inline-flex; align-items: center; gap: 7px; }
+  .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex: none; }
+  .link { transition: fill-opacity .12s; cursor: default; }
+  .link:hover, .link:focus { fill-opacity: .62; outline: none; }
+
+  /* lower row */
+  .row3 { display: grid; grid-template-columns: 1.25fr 1fr 0.9fr; gap: 16px; }
+
+  .meter-big { margin-top: 20px; }
+  .meter-big .top-line { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--ink-2); }
+  .meter-big .top-line b { font-size: 22px; color: var(--ink); font-weight: 600; letter-spacing: -0.02em; }
+  .meter { height: 8px; border-radius: 4px; background: var(--track); margin-top: 8px; overflow: hidden; }
+  .meter i { display: block; height: 100%; border-radius: 4px; background: var(--s4); }
+  .mlist { margin-top: 18px; display: flex; flex-direction: column; }
+  .mrow { display: grid; grid-template-columns: 170px 1fr 44px; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 13px; color: var(--ink-2); }
+  .mrow .n { display: flex; align-items: center; gap: 8px; }
+  .mrow .bar { height: 8px; border-radius: 0 4px 4px 0; min-width: 3px; }
+  .mrow b { text-align: right; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  .steps { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: center; margin-top: 22px; }
+  .step .k { font-size: 13px; color: var(--ink-2); display: flex; align-items: center; gap: 7px; }
+  .step .v { font-size: 34px; font-weight: 600; letter-spacing: -0.02em; margin-top: 4px; }
+  .chev { color: #c3c9d6; padding: 0 10px; }
+  .step.now .k { color: var(--ink); font-weight: 600; }
+  .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--s3); position: relative; }
+  .pulse::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--s3); opacity: 0; animation: ring 1.8s ease-out infinite; }
+  @keyframes ring { 0% { transform: scale(.5); opacity: .6; } 100% { transform: scale(1.4); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .pulse::after { animation: none; } }
+  .thin { display: flex; gap: 2px; height: 8px; margin-top: 20px; }
+  .thin i { border-radius: 4px; display: block; }
+  .fnote { font-size: 12px; color: var(--ink-3); margin-top: 10px; }
+
+  .exc { display: flex; flex-direction: column; margin-top: 14px; }
+  .exc a { display: grid; grid-template-columns: 22px 1fr auto 14px; align-items: center; gap: 10px; padding: 13px 0; border-top: 1px solid var(--line); color: inherit; text-decoration: none; }
+  .exc a:hover .t { color: var(--s3); }
+  .exc .t { font-size: 14px; font-weight: 500; }
+  .exc .d { font-size: 12px; color: var(--ink-3); margin-top: 1px; }
+  .exc b { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+  .exc .go { color: var(--ink-3); }
+  .icon { width: 18px; height: 18px; }
+
+  .tip { position: fixed; pointer-events: none; background: #161b26; color: #fff; border-radius: 8px; padding: 8px 11px; font-size: 12px; box-shadow: 0 8px 24px rgba(16,24,40,.2); opacity: 0; transition: opacity .1s; z-index: 10; }
+  .tip .h { color: #aab2c3; font-size: 11px; margin-bottom: 4px; }
+  .tip .row { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .tip .k { width: 12px; height: 2px; border-radius: 1px; }
+  .tip b { font-size: 14px; font-weight: 600; }
+  .tip .l { color: #c3c9d6; }
+
+  @media (max-width: 1100px) {
+    .row3 { grid-template-columns: 1fr 1fr; }
+    .row3 > :first-child { grid-column: 1 / -1; }
+    .heads { grid-template-columns: 1fr; gap: 18px; }
+    .ratios { justify-content: flex-start; }
+    .ratio:first-child { padding-left: 0; border-left: 0; }
+  }
+  @media (max-width: 680px) {
+    .page { padding: 20px 16px 40px; }
+    .row3 { grid-template-columns: 1fr; }
+    .ratios { flex-wrap: wrap; row-gap: 12px; }
+    .ratio { padding: 0 16px; }
+    .hero { padding: 20px 18px; }
+    .mrow { grid-template-columns: 120px 1fr 40px; }
+    .step .v { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top">
+    <div>
+      <div class="crumbs">Operations · All warehouses</div>
+      <h1>Pallet flow</h1>
+    </div>
+    <div class="controls">
+      <span class="sample">Preview · sample data</span>
+      <div class="seg" role="group" aria-label="Date range">
+        <button>Today</button><button aria-pressed="true">7 days</button><button>30 days</button><button>Custom</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="card hero" id="flow-card">
+    <div class="card-head">
+      <div><h2>Where every pallet went</h2><p class="meta">From the MBOL to the outbound dock. Coloured ends show where pallets are now.</p></div>
+      <button class="tbtn" data-toggle>Table view</button>
+    </div>
+    <div class="viz">
+      <div class="heads">
+        <div class="hero-fig">4,988<small>pallets across 248 MBOLs</small></div>
+        <div class="ratios">
+          <div class="ratio"><div class="v">92%</div><div class="k">of MBOL pallets received</div></div>
+          <div class="ratio"><div class="v">74%</div><div class="k">of received pallets planned</div></div>
+          <div class="ratio"><div class="v">59%</div><div class="k">of MBOL pallets shipped</div></div>
+        </div>
+      </div>
+      <div class="sankey-wrap" id="sankey"></div>
+      <div class="sankey-note" id="sankey-key"></div>
+    </div>
+    <div class="tbl" id="flow-tbl"></div>
+  </section>
+
+  <div class="row3">
+    <section class="card" id="mbol-card">
+      <div class="card-head">
+        <div><h2>MBOL</h2><p class="meta">248 MBOLs</p></div>
+        <button class="tbtn" data-toggle>Table view</button>
+      </div>
+      <div class="viz">
+        <div class="meter-big">
+          <div class="top-line"><span>Completed (closed, with or without exception)</span><b>71%</b></div>
+          <div class="meter" role="img" aria-label="71% of MBOLs completed"><i style="width:70.6%"></i></div>
+        </div>
+        <div class="mlist" id="mlist"></div>
+      </div>
+      <div class="tbl" id="mbol-tbl"></div>
+    </section>
+
+    <section class="card" id="freight-card">
+      <div class="card-head">
+        <div><h2>Freight</h2><p class="meta">67 loads</p></div>
+        <button class="tbtn" data-toggle>Table view</button>
+      </div>
+      <div class="viz">
+        <div class="steps">
+          <div class="step"><div class="k"><i class="sw" style="background:var(--s1)"></i>Planned</div><div class="v">36</div></div>
+          <span class="chev" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m9 6 6 6-6 6"/></svg></span>
+          <div class="step now"><div class="k"><span class="pulse" aria-hidden="true"></span>Loading</div><div class="v">9</div></div>
+          <span class="chev" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m9 6 6 6-6 6"/></svg></span>
+          <div class="step"><div class="k"><i class="sw" style="background:var(--s4)"></i>Loaded</div><div class="v">22</div></div>
+        </div>
+        <div class="thin" id="fthin" role="img" aria-label="Freight split: 36 planned, 9 loading, 22 loaded"></div>
+        <p class="fnote">54% planned · 13% loading · 33% loaded</p>
+      </div>
+      <div class="tbl" id="freight-tbl"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div><h2>Needs attention</h2><p class="meta">57 open exceptions</p></div>
+      </div>
+      <div class="exc">
+        <a href="#">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z" fill="#dc3c3d"/><path d="M12 10v5M12 18h.01" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
+          <div><div class="t">Short pallets</div><div class="d">On the MBOL, never arrived</div></div>
+          <b>27</b><span class="go">›</span>
+        </a>
+        <a href="#">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#fbb315"/><path d="M12 7v6M12 16.5h.01" stroke="#161b26" stroke-width="2.2" stroke-linecap="round"/></svg>
+          <div><div class="t">Over pallets</div><div class="d">Arrived, not on any MBOL</div></div>
+          <b>18</b><span class="go">›</span>
+        </a>
+        <a href="#">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z" fill="#dc3c3d"/><path d="M12 10v5M12 18h.01" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
+          <div><div class="t">MBOLs closed with exception</div><div class="d">Closed with a discrepancy</div></div>
+          <b>12</b><span class="go">›</span>
+        </a>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+const cs = getComputedStyle(document.documentElement);
+const cv = n => cs.getPropertyValue(n).trim();
+const fmt = n => n.toLocaleString('en-US');
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent && parent.append(e); return e; };
+
+/* ---------- tooltip ---------- */
+const tip = document.createElement('div'); tip.className = 'tip'; tip.setAttribute('role', 'status'); document.body.append(tip);
+function fillTip(head, rows) {
+  tip.replaceChildren();
+  if (head) { const h = document.createElement('div'); h.className = 'h'; h.textContent = head; tip.append(h); }
+  rows.forEach(r => {
+    const row = document.createElement('div'); row.className = 'row';
+    const k = document.createElement('span'); k.className = 'k'; k.style.background = r.color;
+    const b = document.createElement('b'); b.textContent = r.value;
+    const l = document.createElement('span'); l.className = 'l'; l.textContent = r.label;
+    row.append(k, b, l); tip.append(row);
+  });
+}
+function placeTip(x, y) {
+  tip.style.opacity = 1;
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let left = x + 14, top = y - h - 12;
+  if (left + w > innerWidth - 8) left = x - w - 14;
+  if (top < 8) top = y + 18;
+  tip.style.left = left + 'px'; tip.style.top = top + 'px';
+}
+const hideTip = () => { tip.style.opacity = 0; };
+function bindTip(node, content) {
+  node.setAttribute('tabindex', '0');
+  node.addEventListener('pointermove', e => { const c = content(); fillTip(c.head, c.rows); placeTip(e.clientX, e.clientY); });
+  node.addEventListener('pointerleave', hideTip);
+  node.addEventListener('focus', () => { const c = content(); fillTip(c.head, c.rows); const r = node.getBoundingClientRect(); placeTip(r.left + r.width / 2, r.top); });
+  node.addEventListener('blur', hideTip);
+}
+
+/* ---------- sankey data (sample) ----------
+   Grey nodes are pass-through totals; coloured nodes are where pallets are now and add up to 4,988. */
+const N = {
+  over_in:   { col: 0, name: 'Not on MBOL', v: 18, c: '--warning' },
+  on_mbol:   { col: 0, name: 'On MBOL', v: 4970, c: '--pass' },
+  received:  { col: 1, name: 'Received', v: 4575, c: '--pass' },
+  not_rec:   { col: 1, name: 'Not received', v: 386, c: '--s1', now: true },
+  short:     { col: 1, name: 'Short', v: 27, c: '--critical', now: true },
+  over:      { col: 2, name: 'Over', v: 18, c: '--warning', now: true },
+  moved:     { col: 2, name: 'Planned or later', v: 3353, c: '--pass' },
+  ib_ok:     { col: 2, name: 'IB OK', v: 1204, c: '--s2', now: true },
+  ob_ok:     { col: 3, name: 'OB OK', v: 2941, c: '--s4', now: true },
+  planned:   { col: 3, name: 'Planned', v: 412, c: '--s3', now: true },
+};
+const COLS = [['over_in', 'on_mbol'], ['received', 'not_rec', 'short'], ['over', 'moved', 'ib_ok'], ['ob_ok', 'planned']];
+const COL_TITLES = ['MBOL', 'Receiving', 'Warehouse', 'Outbound'];
+const L = [
+  ['over_in', 'received', 18], ['on_mbol', 'received', 4557], ['on_mbol', 'not_rec', 386], ['on_mbol', 'short', 27],
+  ['received', 'over', 18], ['received', 'moved', 3353], ['received', 'ib_ok', 1204],
+  ['moved', 'ob_ok', 2941], ['moved', 'planned', 412],
+];
+
+function sankey() {
+  const host = document.getElementById('sankey'); host.replaceChildren();
+  const W = Math.max(host.clientWidth, 820), H = 400, top = 34, left = 120, right = 150, nodeW = 10, gap = 18;
+  const ph = H - top - 10;
+  const k = Math.min(...COLS.map(c => (ph - (c.length - 1) * gap) / c.reduce((a, id) => a + N[id].v, 0)));
+  const colX = i => left + i * (W - left - right - nodeW) / 3;
+  const svg = el('svg', { width: W, height: H, role: 'img', 'aria-label': 'Pallet flow from MBOL to outbound' }, host);
+  const defs = el('defs', {}, svg);
+
+  COLS.forEach((ids, ci) => {
+    let y = top;
+    if (ci === 3) y = N.moved.y; // outbound lines up with its source
+    ids.forEach(id => { const n = N[id]; n.x = colX(ci); n.y = y; n.h = Math.max(n.v * k, 3); n.outY = y; n.inY = y; y += n.h + gap; });
+    const t = el('text', { x: colX(ci) + (ci === 0 ? nodeW : 0), y: 14, 'text-anchor': ci === 0 ? 'end' : 'start', 'font-size': 11, 'font-weight': 600, 'letter-spacing': '.06em', fill: cv('--ink-3') }, svg);
+    t.textContent = COL_TITLES[ci].toUpperCase();
+  });
+
+  L.forEach(([s, t, v], i) => {
+    const a = N[s], b = N[t], th = Math.max(v * k, 2);
+    const x0 = a.x + nodeW, x1 = b.x, y0 = a.outY, y1 = b.inY, xm = (x0 + x1) / 2;
+    a.outY += th; b.inY += th;
+    const g = el('linearGradient', { id: 'g' + i, gradientUnits: 'userSpaceOnUse', x1: x0, x2: x1, y1: 0, y2: 0 }, defs);
+    el('stop', { offset: '0%', 'stop-color': cv(a.c) }, g);
+    el('stop', { offset: '100%', 'stop-color': cv(b.c) }, g);
+    const p = el('path', {
+      class: 'link', fill: `url(#g${i})`, 'fill-opacity': b.now ? .34 : .2,
+      d: `M${x0},${y0}C${xm},${y0} ${xm},${y1} ${x1},${y1}L${x1},${y1 + th}C${xm},${y1 + th} ${xm},${y0 + th} ${x0},${y0 + th}Z`,
+    }, svg);
+    const share = Math.round(v / a.v * 100);
+    bindTip(p, () => ({ head: `${a.name} → ${b.name}`, rows: [{ color: cv(b.c), value: fmt(v), label: `pallets · ${share}% of ${a.name.toLowerCase()}` }] }));
+  });
+
+  Object.values(N).forEach(n => {
+    const r = el('rect', { x: n.x, y: n.y, width: nodeW, height: n.h, rx: 2, fill: cv(n.c) }, svg);
+    bindTip(r, () => ({ head: n.now ? 'Where pallets are now' : 'Passed through', rows: [{ color: cv(n.c), value: fmt(n.v), label: `${n.name} · ${(n.v / 4988 * 100).toFixed(1)}% of pallets` }] }));
+    const leftSide = n.col === 0;
+    const t = el('text', {
+      x: leftSide ? n.x - 10 : n.x + nodeW + 10, y: n.y + n.h / 2 + 4.5,
+      'text-anchor': leftSide ? 'end' : 'start', 'font-size': 13,
+      'paint-order': 'stroke', stroke: '#fff', 'stroke-width': 5, 'stroke-linejoin': 'round', 'pointer-events': 'none',
+    }, svg);
+    const a = el('tspan', { fill: cv('--ink-2') }, t); a.textContent = n.name + '  ';
+    const b = el('tspan', { fill: cv('--ink'), 'font-weight': 600 }, t); b.textContent = fmt(n.v);
+  });
+}
+
+function sankeyKey() {
+  const key = document.getElementById('sankey-key');
+  [['Not received', '--s1'], ['IB OK', '--s2'], ['Planned', '--s3'], ['OB OK', '--s4'], ['Short', '--critical'], ['Over', '--warning'], ['Passing through', '--pass']].forEach(([n, c]) => {
+    const s = document.createElement('span'); const i = document.createElement('i'); i.className = 'sw'; i.style.background = cv(c);
+    s.append(i, document.createTextNode(n)); key.append(s);
+  });
+}
+
+/* ---------- MBOL meter list ---------- */
+const MBOL = [
+  { name: 'Pending', v: 42, c: '--s1' },
+  { name: 'Receiving', v: 31, c: '--s2' },
+  { name: 'Closed', v: 163, c: '--s4' },
+  { name: 'Closed with exception', v: 12, c: '--critical', icon: true },
+];
+function mbol() {
+  const list = document.getElementById('mlist');
+  MBOL.forEach(m => {
+    const row = document.createElement('div'); row.className = 'mrow';
+    const n = document.createElement('span'); n.className = 'n';
+    if (m.icon) n.insertAdjacentHTML('beforeend', '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z" fill="#dc3c3d"/><path d="M12 10v5M12 18h.01" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>');
+    else { const sw = document.createElement('i'); sw.className = 'sw'; sw.style.background = cv(m.c); n.append(sw); }
+    n.append(document.createTextNode(m.name));
+    const wrap = document.createElement('div');
+    const bar = document.createElement('div'); bar.className = 'bar'; bar.style.background = cv(m.c); bar.style.width = (m.v / 163 * 100) + '%';
+    wrap.append(bar);
+    const b = document.createElement('b'); b.textContent = m.v;
+    row.append(n, wrap, b); list.append(row);
+    bindTip(bar, () => ({ head: m.name, rows: [{ color: cv(m.c), value: m.v, label: `MBOLs · ${Math.round(m.v / 248 * 100)}%` }] }));
+  });
+}
+
+/* ---------- freight thin bar ---------- */
+const FREIGHT = [{ name: 'Planned', v: 36, c: '--s1' }, { name: 'Loading', v: 9, c: '--s3' }, { name: 'Loaded', v: 22, c: '--s4' }];
+function freight() {
+  const t = document.getElementById('fthin');
+  FREIGHT.forEach(f => { const i = document.createElement('i'); i.style.flex = f.v; i.style.background = cv(f.c); t.append(i);
+    bindTip(i, () => ({ head: f.name, rows: [{ color: cv(f.c), value: f.v, label: `loads · ${Math.round(f.v / 67 * 100)}%` }] })); });
+}
+
+/* ---------- tables ---------- */
+function table(id, head, rows) {
+  const t = document.createElement('table');
+  t.innerHTML = '<thead><tr></tr></thead><tbody></tbody>';
+  head.forEach((h, i) => { const th = document.createElement('th'); th.textContent = h; if (i) th.className = 'r'; t.tHead.rows[0].append(th); });
+  rows.forEach(r => { const tr = t.tBodies[0].insertRow(); r.forEach((c, i) => { const td = tr.insertCell(); td.textContent = c; if (i) td.className = 'r'; }); });
+  document.getElementById(id).append(t);
+}
+table('flow-tbl', ['From', 'To', 'Pallets'], L.map(([s, t, v]) => [N[s].name, N[t].name, fmt(v)]).map(r => [r[0], r[1], r[2]]));
+document.querySelector('#flow-tbl th:nth-child(2)').className = '';
+document.querySelectorAll('#flow-tbl td:nth-child(2)').forEach(td => td.className = '');
+table('mbol-tbl', ['Status', 'MBOLs', 'Share'], MBOL.map(m => [m.name, m.v, Math.round(m.v / 248 * 100) + '%']));
+table('freight-tbl', ['Status', 'Loads', 'Share'], FREIGHT.map(m => [m.name, m.v, Math.round(m.v / 67 * 100) + '%']));
+document.querySelectorAll('[data-toggle]').forEach(b => b.addEventListener('click', () => {
+  const on = b.closest('.card').classList.toggle('show-table'); b.textContent = on ? 'Chart view' : 'Table view';
+}));
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+  b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true');
+}));
+
+sankeyKey(); mbol(); freight(); sankey();
+let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(sankey, 60); }).observe(document.querySelector('.page'));
+</script>
+</body>
+</html>
